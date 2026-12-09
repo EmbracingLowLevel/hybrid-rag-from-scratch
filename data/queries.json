@@ -1,0 +1,362 @@
+[
+  {
+    "id": "q01",
+    "category": "exact_code",
+    "query": "remediation steps for RB-PG-4117",
+    "expected_doc": "pg_01"
+  },
+  {
+    "id": "q02",
+    "category": "exact_code",
+    "query": "how to resolve alert ALT_PG_906",
+    "expected_doc": "pg_02"
+  },
+  {
+    "id": "q03",
+    "category": "exact_code",
+    "query": "RB-PG-4151 ALT_PG_919",
+    "expected_doc": "pg_03"
+  },
+  {
+    "id": "q04",
+    "category": "exact_code",
+    "query": "remediation steps for RB-PG-4168",
+    "expected_doc": "pg_04"
+  },
+  {
+    "id": "q05",
+    "category": "exact_code",
+    "query": "how to resolve alert ALT_PG_945",
+    "expected_doc": "pg_05"
+  },
+  {
+    "id": "q06",
+    "category": "exact_code",
+    "query": "RB-PG-4219 ALT_PG_971",
+    "expected_doc": "pg_07"
+  },
+  {
+    "id": "q07",
+    "category": "exact_code",
+    "query": "remediation steps for RB-PG-4236",
+    "expected_doc": "pg_08"
+  },
+  {
+    "id": "q08",
+    "category": "exact_code",
+    "query": "how to resolve alert ALT_PG_997",
+    "expected_doc": "pg_09"
+  },
+  {
+    "id": "q09",
+    "category": "exact_code",
+    "query": "RB-K8S-4287 ALT_K8S_1023",
+    "expected_doc": "k8s_01"
+  },
+  {
+    "id": "q10",
+    "category": "exact_code",
+    "query": "remediation steps for RB-K8S-4321",
+    "expected_doc": "k8s_03"
+  },
+  {
+    "id": "q11",
+    "category": "exact_code",
+    "query": "how to resolve alert ALT_K8S_1088",
+    "expected_doc": "k8s_06"
+  },
+  {
+    "id": "q12",
+    "category": "exact_code",
+    "query": "RB-K8S-4406 ALT_K8S_1114",
+    "expected_doc": "k8s_08"
+  },
+  {
+    "id": "q13",
+    "category": "exact_code",
+    "query": "remediation steps for RB-NET-4423",
+    "expected_doc": "net_01"
+  },
+  {
+    "id": "q14",
+    "category": "exact_code",
+    "query": "how to resolve alert ALT_NET_1153",
+    "expected_doc": "net_03"
+  },
+  {
+    "id": "q15",
+    "category": "exact_code",
+    "query": "RB-NET-4474 ALT_NET_1166",
+    "expected_doc": "net_04"
+  },
+  {
+    "id": "q16",
+    "category": "exact_code",
+    "query": "remediation steps for RB-NET-4525",
+    "expected_doc": "net_07"
+  },
+  {
+    "id": "q17",
+    "category": "exact_code",
+    "query": "how to resolve alert ALT_RED_1231",
+    "expected_doc": "red_01"
+  },
+  {
+    "id": "q18",
+    "category": "exact_code",
+    "query": "RB-RED-4593 ALT_RED_1257",
+    "expected_doc": "red_03"
+  },
+  {
+    "id": "q19",
+    "category": "exact_code",
+    "query": "remediation steps for RB-RED-4610",
+    "expected_doc": "red_04"
+  },
+  {
+    "id": "q20",
+    "category": "exact_code",
+    "query": "how to resolve alert ALT_API_1309",
+    "expected_doc": "api_01"
+  },
+  {
+    "id": "q21",
+    "category": "exact_code",
+    "query": "RB-API-4678 ALT_API_1322",
+    "expected_doc": "api_02"
+  },
+  {
+    "id": "q22",
+    "category": "exact_code",
+    "query": "remediation steps for RB-API-4729",
+    "expected_doc": "api_05"
+  },
+  {
+    "id": "q23",
+    "category": "exact_code",
+    "query": "how to resolve alert ALT_API_1387",
+    "expected_doc": "api_07"
+  },
+  {
+    "id": "q24",
+    "category": "exact_code",
+    "query": "RB-KAF-4814 ALT_KAF_1426",
+    "expected_doc": "kaf_02"
+  },
+  {
+    "id": "q25",
+    "category": "exact_code",
+    "query": "remediation steps for RB-KAF-4831",
+    "expected_doc": "kaf_03"
+  },
+  {
+    "id": "q26",
+    "category": "exact_code",
+    "query": "how to resolve alert ALT_OBS_1491",
+    "expected_doc": "obs_03"
+  },
+  {
+    "id": "q27",
+    "category": "exact_code",
+    "query": "RB-OBS-4916 ALT_OBS_1504",
+    "expected_doc": "obs_04"
+  },
+  {
+    "id": "q28",
+    "category": "exact_code",
+    "query": "remediation steps for RB-SYS-4933",
+    "expected_doc": "sys_01"
+  },
+  {
+    "id": "q29",
+    "category": "exact_code",
+    "query": "how to resolve alert ALT_SYS_1543",
+    "expected_doc": "sys_03"
+  },
+  {
+    "id": "q30",
+    "category": "exact_code",
+    "query": "RB-SYS-5018 ALT_SYS_1582",
+    "expected_doc": "sys_06"
+  },
+  {
+    "id": "q31",
+    "category": "conceptual",
+    "query": "too many simultaneous browser sessions eating nine megabytes each and blocking logins",
+    "expected_doc": "pg_01"
+  },
+  {
+    "id": "q32",
+    "category": "conceptual",
+    "query": "hard drive keeps getting fuller even after wiping out millions of old entries",
+    "expected_doc": "pg_02"
+  },
+  {
+    "id": "q33",
+    "category": "conceptual",
+    "query": "simple column addition caused every normal storefront viewer to hang indefinitely",
+    "expected_doc": "pg_05"
+  },
+  {
+    "id": "q34",
+    "category": "conceptual",
+    "query": "looking up customer purchases scans the entire disk instead of jumping straight there",
+    "expected_doc": "pg_06"
+  },
+  {
+    "id": "q35",
+    "category": "conceptual",
+    "query": "non-critical click telemetry writes feel slow because every commit waits on spinning disk",
+    "expected_doc": "pg_09"
+  },
+  {
+    "id": "q36",
+    "category": "conceptual",
+    "query": "which field belongs first when ordering a two-column lookup structure",
+    "expected_doc": "pg_10"
+  },
+  {
+    "id": "q37",
+    "category": "conceptual",
+    "query": "container orchestrator keeps murdering healthy web workers whenever the storage tier blips",
+    "expected_doc": "k8s_02"
+  },
+  {
+    "id": "q38",
+    "category": "conceptual",
+    "query": "brief gateway failures show up for a couple seconds every time we push a new version",
+    "expected_doc": "k8s_04"
+  },
+  {
+    "id": "q39",
+    "category": "conceptual",
+    "query": "orchestrator cannot fetch container artifacts because public registry throttled our pulls",
+    "expected_doc": "k8s_05"
+  },
+  {
+    "id": "q40",
+    "category": "conceptual",
+    "query": "routine host patching knocked out all replicas of our stateless frontend at once",
+    "expected_doc": "k8s_07"
+  },
+  {
+    "id": "q41",
+    "category": "conceptual",
+    "query": "pooled outbound socket throws reset because an intermediate firewall quietly hung up",
+    "expected_doc": "net_02"
+  },
+  {
+    "id": "q42",
+    "category": "conceptual",
+    "query": "is early resumed encryption round trip safe for charging someone a second time",
+    "expected_doc": "net_05"
+  },
+  {
+    "id": "q43",
+    "category": "conceptual",
+    "query": "dropping one single packet on spotty cellular stalls every parallel stream sharing that pipe",
+    "expected_doc": "net_06"
+  },
+  {
+    "id": "q44",
+    "category": "conceptual",
+    "query": "clients keep talking to a dead regional endpoint for an hour after we switched regions",
+    "expected_doc": "net_08"
+  },
+  {
+    "id": "q45",
+    "category": "conceptual",
+    "query": "popular item disappears and five hundred concurrent shoppers hammer storage simultaneously",
+    "expected_doc": "red_02"
+  },
+  {
+    "id": "q46",
+    "category": "conceptual",
+    "query": "fetching a hundred tiny values sequentially spends almost all its time flying over the wire",
+    "expected_doc": "red_05"
+  },
+  {
+    "id": "q47",
+    "category": "conceptual",
+    "query": "one famous influencer account overwhelms one single partition across twenty machines",
+    "expected_doc": "red_06"
+  },
+  {
+    "id": "q48",
+    "category": "conceptual",
+    "query": "one frozen third-party checkout endpoint freezes completely unrelated sign-in screens",
+    "expected_doc": "api_03"
+  },
+  {
+    "id": "q49",
+    "category": "conceptual",
+    "query": "synchronized automated re-attempts multiplied incoming traffic and stopped recovery",
+    "expected_doc": "api_04"
+  },
+  {
+    "id": "q50",
+    "category": "conceptual",
+    "query": "jumping to page five thousand crawls slowly and repeats items as new posts arrive",
+    "expected_doc": "api_06"
+  },
+  {
+    "id": "q51",
+    "category": "conceptual",
+    "query": "how to immediately kick out a hijacked stateless credential before its clock expires",
+    "expected_doc": "api_08"
+  },
+  {
+    "id": "q52",
+    "category": "conceptual",
+    "query": "twelve worker containers deployed yet eight sit completely idle while backlog grows",
+    "expected_doc": "kaf_01"
+  },
+  {
+    "id": "q53",
+    "category": "conceptual",
+    "query": "one broken malformed event repeatedly crashes the worker and stalls everything behind it",
+    "expected_doc": "kaf_04"
+  },
+  {
+    "id": "q54",
+    "category": "conceptual",
+    "query": "mean response looks snappy yet one out of five multi-call page loads feels sluggish",
+    "expected_doc": "obs_01"
+  },
+  {
+    "id": "q55",
+    "category": "conceptual",
+    "query": "how many minutes of outage per month does three nines reliability actually allow",
+    "expected_doc": "obs_02"
+  },
+  {
+    "id": "q56",
+    "category": "conceptual",
+    "query": "two threads modifying completely unrelated numbers still fight over hardware memory blocks",
+    "expected_doc": "sys_02"
+  },
+  {
+    "id": "q57",
+    "category": "conceptual",
+    "query": "serving big static downloads wastes cycles copying bytes repeatedly between kernel and app",
+    "expected_doc": "sys_04"
+  },
+  {
+    "id": "q58",
+    "category": "conceptual",
+    "query": "adding one extra cache box forced almost every stored entry to move to a new host",
+    "expected_doc": "sys_05"
+  },
+  {
+    "id": "q59",
+    "category": "conceptual",
+    "query": "rigid fixed-length text splits chop right between a failure symptom and its fix",
+    "expected_doc": "ai_01"
+  },
+  {
+    "id": "q60",
+    "category": "conceptual",
+    "query": "long conversations eat massive GPU memory storing past attention tensors",
+    "expected_doc": "ai_06"
+  }
+]

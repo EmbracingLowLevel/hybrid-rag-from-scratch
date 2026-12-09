@@ -1,0 +1,602 @@
+[
+  {
+    "id": "pg_01",
+    "title": "PostgreSQL Connection Pool Exhaustion (ERR_53300)",
+    "text": "PostgreSQL Database Runbook (RB-PG-4117, alert ALT_PG_893). Owned by Database Reliability Engineering; standard diagnostics: psql / pg_stat / postgresql.conf. When PostgreSQL logs SQLSTATE 53300 (ERR_53300: sorry, too many clients already), the server has reached max_connections. Opening a fresh TCP and TLS connection per HTTP request allocates roughly 9 MB per backend process and saturates the connection table within seconds under burst load. Inspect active sessions via pg_stat_activity and deploy PgBouncer in transaction pooling mode so hundreds of app workers multiplex onto 20 to 40 warm database sockets. Escalation metadata: verify dashboards before applying configuration updates, record the runbook reference RB-PG-4117 and alert identifier ALT_PG_893 in the incident timeline, validate staging rollout metrics for fifteen minutes, and notify the Database Reliability Engineering on-call rotation if error rates persist."
+  },
+  {
+    "id": "pg_02",
+    "title": "PostgreSQL MVCC Bloat & Autovacuum Tuning",
+    "text": "PostgreSQL Database Runbook (RB-PG-4134, alert ALT_PG_906). Owned by Database Reliability Engineering; standard diagnostics: psql / pg_stat / postgresql.conf. Updating or deleting rows in PostgreSQL does not reclaim disk pages immediately because Multi-Version Concurrency Control keeps dead tuples visible to older snapshots. If autovacuum_vacuum_scale_factor stays at the default 0.20 on a 50-million-row table, 10 million dead rows accumulate before cleanup triggers, causing sequential scans to read bloated gigabytes of dead space. Lower autovacuum_vacuum_scale_factor to 0.01 and monitor n_dead_tup in pg_stat_user_tables. Escalation metadata: verify dashboards before applying configuration updates, record the runbook reference RB-PG-4134 and alert identifier ALT_PG_906 in the incident timeline, validate staging rollout metrics for fifteen minutes, and notify the Database Reliability Engineering on-call rotation if error rates persist."
+  },
+  {
+    "id": "pg_03",
+    "title": "PostgreSQL Missing Relation Error (SQLSTATE 42P01)",
+    "text": "PostgreSQL Database Runbook (RB-PG-4151, alert ALT_PG_919). Owned by Database Reliability Engineering; standard diagnostics: psql / pg_stat / postgresql.conf. Error code 42P01 (ERR_42P01: relation does not exist) occurs when a query targets an unqualified table name that is not present in the current search_path or was created with mixed-case quoted identifiers. Verify active schemas with SHOW search_path and run migrations with explicit schema prefixes such as billing.invoices rather than relying on implicit public resolution. Escalation metadata: verify dashboards before applying configuration updates, record the runbook reference RB-PG-4151 and alert identifier ALT_PG_919 in the incident timeline, validate staging rollout metrics for fifteen minutes, and notify the Database Reliability Engineering on-call rotation if error rates persist."
+  },
+  {
+    "id": "pg_04",
+    "title": "PostgreSQL Logical Replication & WAL_LEVEL",
+    "text": "PostgreSQL Database Runbook (RB-PG-4168, alert ALT_PG_932). Owned by Database Reliability Engineering; standard diagnostics: psql / pg_stat / postgresql.conf. Change Data Capture pipelines such as Debezium require wal_level = logical and max_replication_slots >= 4 in postgresql.conf. If a downstream consumer disconnects for hours, its inactive replication slot retains every write-ahead log segment in pg_wal until the disk fills completely. Set max_slot_wal_keep_size to cap retained WAL gigabytes and alert when pg_replication_slots reports active = false. Escalation metadata: verify dashboards before applying configuration updates, record the runbook reference RB-PG-4168 and alert identifier ALT_PG_932 in the incident timeline, validate staging rollout metrics for fifteen minutes, and notify the Database Reliability Engineering on-call rotation if error rates persist."
+  },
+  {
+    "id": "pg_05",
+    "title": "PostgreSQL Lock Contention & lock_timeout",
+    "text": "PostgreSQL Database Runbook (RB-PG-4185, alert ALT_PG_945). Owned by Database Reliability Engineering; standard diagnostics: psql / pg_stat / postgresql.conf. Running ALTER TABLE ADD COLUMN with a volatile default or rebuilding indexes without CONCURRENTLY acquires an ACCESS EXCLUSIVE lock. Even if the DDL waits behind one slow analytical query, every subsequent SELECT queues behind the DDL lock, freezing the entire service. Always wrap schema migrations in SET lock_timeout = '2s' and retry with backoff rather than blocking live traffic. Escalation metadata: verify dashboards before applying configuration updates, record the runbook reference RB-PG-4185 and alert identifier ALT_PG_945 in the incident timeline, validate staging rollout metrics for fifteen minutes, and notify the Database Reliability Engineering on-call rotation if error rates persist."
+  },
+  {
+    "id": "pg_06",
+    "title": "PostgreSQL B-Tree Index vs Sequential Scan",
+    "text": "PostgreSQL Database Runbook (RB-PG-4202, alert ALT_PG_958). Owned by Database Reliability Engineering; standard diagnostics: psql / pg_stat / postgresql.conf. When filtering a 150,000-row orders table on user_id without an index, PostgreSQL executes a Seq Scan reading every heap page from disk. Creating a B-Tree index reduces lookup depth to three tree hops, cutting query time from 5.4 ms to 0.06 ms. Always verify with EXPLAIN (ANALYZE, BUFFERS) that the planner chooses Index Scan or Index Only Scan rather than falling back to Seq Scan due to type mismatches. Escalation metadata: verify dashboards before applying configuration updates, record the runbook reference RB-PG-4202 and alert identifier ALT_PG_958 in the incident timeline, validate staging rollout metrics for fifteen minutes, and notify the Database Reliability Engineering on-call rotation if error rates persist."
+  },
+  {
+    "id": "pg_07",
+    "title": "PostgreSQL Prepared Transactions & Two-Phase Commit",
+    "text": "PostgreSQL Database Runbook (RB-PG-4219, alert ALT_PG_971). Owned by Database Reliability Engineering; standard diagnostics: psql / pg_stat / postgresql.conf. Distributed two-phase commit uses PREPARE TRANSACTION and requires max_prepared_transactions > 0. Orphaned prepared transactions hold row locks and prevent VACUUM from advancing the global xmin horizon indefinitely. Query pg_prepared_xacts to detect stale entries older than five minutes and clear them with ROLLBACK PREPARED. Escalation metadata: verify dashboards before applying configuration updates, record the runbook reference RB-PG-4219 and alert identifier ALT_PG_971 in the incident timeline, validate staging rollout metrics for fifteen minutes, and notify the Database Reliability Engineering on-call rotation if error rates persist."
+  },
+  {
+    "id": "pg_08",
+    "title": "PostgreSQL Serialization Failure (SQLSTATE 40001)",
+    "text": "PostgreSQL Database Runbook (RB-PG-4236, alert ALT_PG_984). Owned by Database Reliability Engineering; standard diagnostics: psql / pg_stat / postgresql.conf. Under SERIALIZABLE isolation, PostgreSQL detects read-write dependency cycles via Serializable Snapshot Isolation (SSI) and aborts one transaction with SQLSTATE 40001 (could not serialize access due to read/write dependencies). This is not a permanent defect; application code must catch 40001 and retry the entire transaction idempotently with randomized jitter. Escalation metadata: verify dashboards before applying configuration updates, record the runbook reference RB-PG-4236 and alert identifier ALT_PG_984 in the incident timeline, validate staging rollout metrics for fifteen minutes, and notify the Database Reliability Engineering on-call rotation if error rates persist."
+  },
+  {
+    "id": "pg_09",
+    "title": "PostgreSQL Synchronous Commit Latency Tradeoff",
+    "text": "PostgreSQL Database Runbook (RB-PG-4253, alert ALT_PG_997). Owned by Database Reliability Engineering; standard diagnostics: psql / pg_stat / postgresql.conf. By default, synchronous_commit = on forces every COMMIT to flush the WAL buffer to durable storage via fsync before acknowledging the client. For non-financial telemetry or clickstream tables, setting synchronous_commit = off per transaction batches WAL flushes asynchronously every wal_writer_delay milliseconds, multiplying write throughput while risking at most 200 ms of recent records on a power loss. Escalation metadata: verify dashboards before applying configuration updates, record the runbook reference RB-PG-4253 and alert identifier ALT_PG_997 in the incident timeline, validate staging rollout metrics for fifteen minutes, and notify the Database Reliability Engineering on-call rotation if error rates persist."
+  },
+  {
+    "id": "pg_10",
+    "title": "PostgreSQL Composite Index Column Order",
+    "text": "PostgreSQL Database Runbook (RB-PG-4270, alert ALT_PG_1010). Owned by Database Reliability Engineering; standard diagnostics: psql / pg_stat / postgresql.conf. A composite B-Tree index on (tenant_id, created_at) serves equality predicates on tenant_id combined with range filters on created_at, but cannot efficiently satisfy a query filtering only on created_at because the leading key is skipped. Place high-selectivity equality columns first and range or ORDER BY columns last. Escalation metadata: verify dashboards before applying configuration updates, record the runbook reference RB-PG-4270 and alert identifier ALT_PG_1010 in the incident timeline, validate staging rollout metrics for fifteen minutes, and notify the Database Reliability Engineering on-call rotation if error rates persist."
+  },
+  {
+    "id": "k8s_01",
+    "title": "Kubernetes Container OOMKilled (Exit Code 137)",
+    "text": "Kubernetes Cluster Runbook (RB-K8S-4287, alert ALT_K8S_1023). Owned by Container Platform Team; standard diagnostics: kubectl / kubelet / cgroups. When a pod terminates with Reason: OOMKilled and Exit Code 137 (128 + SIGKILL 9), the Linux kernel out-of-memory killer terminated the process for exceeding its cgroup memory.max limit. Check kubectl describe pod and container_memory_working_set_bytes in Prometheus. For JVM or Node services, align heap flags (-XX:MaxRAMPercentage or --max-old-space-size) to 75% of the container limit. Escalation metadata: verify dashboards before applying configuration updates, record the runbook reference RB-K8S-4287 and alert identifier ALT_K8S_1023 in the incident timeline, validate staging rollout metrics for fifteen minutes, and notify the Container Platform Team on-call rotation if error rates persist."
+  },
+  {
+    "id": "k8s_02",
+    "title": "Kubernetes CrashLoopBackOff & Liveness Probe Trap",
+    "text": "Kubernetes Cluster Runbook (RB-K8S-4304, alert ALT_K8S_1036). Owned by Container Platform Team; standard diagnostics: kubectl / kubelet / cgroups. CrashLoopBackOff means a container repeatedly exits non-zero and kubelet applies exponential restart delays up to 300 seconds. A common self-inflicted outage is pointing a livenessProbe at an endpoint that checks downstream databases: when Postgres hiccups, kubelet kills healthy API pods in a cascade. Keep livenessProbe strictly local (process alive) and put dependency checks only in readinessProbe. Escalation metadata: verify dashboards before applying configuration updates, record the runbook reference RB-K8S-4304 and alert identifier ALT_K8S_1036 in the incident timeline, validate staging rollout metrics for fifteen minutes, and notify the Container Platform Team on-call rotation if error rates persist."
+  },
+  {
+    "id": "k8s_03",
+    "title": "Kubernetes CPU Throttling & CFS Quota",
+    "text": "Kubernetes Cluster Runbook (RB-K8S-4321, alert ALT_K8S_1049). Owned by Container Platform Team; standard diagnostics: kubectl / kubelet / cgroups. Setting tight spec.resources.limits.cpu triggers Completely Fair Scheduler (CFS) bandwidth throttling once a multi-threaded process consumes its 100 ms quota in just 20 ms across five cores, stalling requests for the remaining 80 ms. Monitor container_cpu_cfs_throttled_periods_total; for latency-sensitive APIs, set CPU requests accurately and avoid overly strict CPU limits. Escalation metadata: verify dashboards before applying configuration updates, record the runbook reference RB-K8S-4321 and alert identifier ALT_K8S_1049 in the incident timeline, validate staging rollout metrics for fifteen minutes, and notify the Container Platform Team on-call rotation if error rates persist."
+  },
+  {
+    "id": "k8s_04",
+    "title": "Kubernetes Zero-Downtime Rolling Deploys (preStop)",
+    "text": "Kubernetes Cluster Runbook (RB-K8S-4338, alert ALT_K8S_1062). Owned by Container Platform Team; standard diagnostics: kubectl / kubelet / cgroups. During a pod termination, kubelet sends SIGTERM to the application container in parallel with removing the pod IP from Service Endpoints and kube-proxy iptables rules. In-flight traffic continues arriving for 1 to 3 seconds while iptables propagates, causing 502 errors. Add a lifecycle.preStop sleep of 5 seconds and drain active HTTP requests gracefully before exiting. Escalation metadata: verify dashboards before applying configuration updates, record the runbook reference RB-K8S-4338 and alert identifier ALT_K8S_1062 in the incident timeline, validate staging rollout metrics for fifteen minutes, and notify the Container Platform Team on-call rotation if error rates persist."
+  },
+  {
+    "id": "k8s_05",
+    "title": "Kubernetes ImagePullBackOff & Registry Rate Limits",
+    "text": "Kubernetes Cluster Runbook (RB-K8S-4355, alert ALT_K8S_1075). Owned by Container Platform Team; standard diagnostics: kubectl / kubelet / cgroups. ImagePullBackOff occurs when kubelet cannot fetch a container image due to a misspelled tag, expired imagePullSecrets credentials, or Docker Hub anonymous pull rate limits (HTTP 429). Inspect Events via kubectl describe pod and mirror base images into a private regional registry such as ECR, GAR, or ACR. Escalation metadata: verify dashboards before applying configuration updates, record the runbook reference RB-K8S-4355 and alert identifier ALT_K8S_1075 in the incident timeline, validate staging rollout metrics for fifteen minutes, and notify the Container Platform Team on-call rotation if error rates persist."
+  },
+  {
+    "id": "k8s_06",
+    "title": "Kubernetes DNS ndots:5 Amplification",
+    "text": "Kubernetes Cluster Runbook (RB-K8S-4372, alert ALT_K8S_1088). Owned by Container Platform Team; standard diagnostics: kubectl / kubelet / cgroups. By default, Kubernetes writes ndots:5 into every pod /etc/resolv.conf. Any external hostname with fewer than five dots like api.stripe.com triggers four failed search-domain lookups (svc.cluster.local, cluster.local, etc.) before resolving the absolute FQDN, multiplying CoreDNS QPS by 5x. Set dnsConfig options ndots:2 or append a trailing dot for external hosts. Escalation metadata: verify dashboards before applying configuration updates, record the runbook reference RB-K8S-4372 and alert identifier ALT_K8S_1088 in the incident timeline, validate staging rollout metrics for fifteen minutes, and notify the Container Platform Team on-call rotation if error rates persist."
+  },
+  {
+    "id": "k8s_07",
+    "title": "Kubernetes PodDisruptionBudget & Node Drains",
+    "text": "Kubernetes Cluster Runbook (RB-K8S-4389, alert ALT_K8S_1101). Owned by Container Platform Team; standard diagnostics: kubectl / kubelet / cgroups. Without a PodDisruptionBudget (PDB), voluntary cluster upgrades or spot-node evictions can drain every replica of a stateless deployment simultaneously. Define minAvailable: 2 or maxUnavailable: 1 alongside topologySpreadConstraints across availability zones so maintenance never causes downtime. Escalation metadata: verify dashboards before applying configuration updates, record the runbook reference RB-K8S-4389 and alert identifier ALT_K8S_1101 in the incident timeline, validate staging rollout metrics for fifteen minutes, and notify the Container Platform Team on-call rotation if error rates persist."
+  },
+  {
+    "id": "k8s_08",
+    "title": "Kubernetes HPA Metric Lag & Stabilization Window",
+    "text": "Kubernetes Cluster Runbook (RB-K8S-4406, alert ALT_K8S_1114). Owned by Container Platform Team; standard diagnostics: kubectl / kubelet / cgroups. HorizontalPodAutoscaler polls metrics-server every 15 seconds and scales down aggressively if stabilizationWindowSeconds is too short, causing thrashing during spiky bursts. Configure behavior.scaleDown.stabilizationWindowSeconds: 300 and scale on request queue depth or custom latency metrics rather than CPU alone. Escalation metadata: verify dashboards before applying configuration updates, record the runbook reference RB-K8S-4406 and alert identifier ALT_K8S_1114 in the incident timeline, validate staging rollout metrics for fifteen minutes, and notify the Container Platform Team on-call rotation if error rates persist."
+  },
+  {
+    "id": "net_01",
+    "title": "Linux Ephemeral Port Exhaustion & tcp_tw_reuse",
+    "text": "Linux Networking Runbook (RB-NET-4423, alert ALT_NET_1127). Owned by Core Infrastructure Team; standard diagnostics: sysctl / ss / tcpdump. Services making thousands of outbound short-lived HTTP calls per second exhaust the 28,232 ephemeral ports in ip_local_port_range as sockets pile up in TIME_WAIT for 60 seconds, failing with EADDRNOTAVAIL. Enable HTTP keep-alive connection pooling first, widen net.ipv4.ip_local_port_range to 1024 65535, and enable net.ipv4.tcp_tw_reuse = 1. Escalation metadata: verify dashboards before applying configuration updates, record the runbook reference RB-NET-4423 and alert identifier ALT_NET_1127 in the incident timeline, validate staging rollout metrics for fifteen minutes, and notify the Core Infrastructure Team on-call rotation if error rates persist."
+  },
+  {
+    "id": "net_02",
+    "title": "TCP Connection Reset by Peer (ECONNRESET)",
+    "text": "Linux Networking Runbook (RB-NET-4440, alert ALT_NET_1140). Owned by Core Infrastructure Team; standard diagnostics: sysctl / ss / tcpdump. ECONNRESET occurs when a peer sends a TCP RST packet\u2014most commonly because a load balancer or NAT gateway silently dropped an idle keep-alive socket after 60 seconds while the client pool thought the socket was still open and wrote a request onto it. Always set client idle-connection timeout strictly lower than the upstream load balancer idle timeout. Escalation metadata: verify dashboards before applying configuration updates, record the runbook reference RB-NET-4440 and alert identifier ALT_NET_1140 in the incident timeline, validate staging rollout metrics for fifteen minutes, and notify the Core Infrastructure Team on-call rotation if error rates persist."
+  },
+  {
+    "id": "net_03",
+    "title": "Linux Socket Backlog Drops & somaxconn",
+    "text": "Linux Networking Runbook (RB-NET-4457, alert ALT_NET_1153). Owned by Core Infrastructure Team; standard diagnostics: sysctl / ss / tcpdump. During sudden traffic spikes, new TCP SYN-ACK connections queue in the kernel accept backlog before the application calls accept(). If net.core.somaxconn defaults to 128 or 4096 and overflows, the kernel silently drops ACK packets, causing 1-second TCP retransmit spikes. Check ListenOverflows in nstat -az TcpExtListenOverflows and raise somaxconn and the app listen backlog together. Escalation metadata: verify dashboards before applying configuration updates, record the runbook reference RB-NET-4457 and alert identifier ALT_NET_1153 in the incident timeline, validate staging rollout metrics for fifteen minutes, and notify the Core Infrastructure Team on-call rotation if error rates persist."
+  },
+  {
+    "id": "net_04",
+    "title": "SO_REUSEPORT Multi-Core Socket Sharding",
+    "text": "Linux Networking Runbook (RB-NET-4474, alert ALT_NET_1166). Owned by Core Infrastructure Team; standard diagnostics: sysctl / ss / tcpdump. Traditional single-socket servers suffer from lock contention across worker processes competing on accept(). Enabling the SO_REUSEPORT socket option lets each worker thread bind its own listening socket on the exact same port while the Linux kernel hashes incoming 4-tuples directly across CPU cores, improving cache locality and eliminating accept-queue bottlenecks. Escalation metadata: verify dashboards before applying configuration updates, record the runbook reference RB-NET-4474 and alert identifier ALT_NET_1166 in the incident timeline, validate staging rollout metrics for fifteen minutes, and notify the Core Infrastructure Team on-call rotation if error rates persist."
+  },
+  {
+    "id": "net_05",
+    "title": "TLS 1.3 Handshake & 0-RTT Replay Risk",
+    "text": "Linux Networking Runbook (RB-NET-4491, alert ALT_NET_1179). Owned by Core Infrastructure Team; standard diagnostics: sysctl / ss / tcpdump. TLS 1.3 cuts full handshake latency from two round trips to one round trip (1-RTT) by combining key share negotiation with ClientHello. While 0-RTT early data eliminates even that round trip for resumed sessions, it lacks replay protection\u2014never permit non-idempotent POST or payment requests over 0-RTT early data. Escalation metadata: verify dashboards before applying configuration updates, record the runbook reference RB-NET-4491 and alert identifier ALT_NET_1179 in the incident timeline, validate staging rollout metrics for fifteen minutes, and notify the Core Infrastructure Team on-call rotation if error rates persist."
+  },
+  {
+    "id": "net_06",
+    "title": "HTTP/2 Head-of-Line Blocking at TCP Layer",
+    "text": "Linux Networking Runbook (RB-NET-4508, alert ALT_NET_1192). Owned by Core Infrastructure Team; standard diagnostics: sysctl / ss / tcpdump. HTTP/2 multiplexes dozens of logical streams over a single TCP connection, eliminating HTTP/1.1 browser connection limits. However, if a single TCP packet drops on a lossy mobile network, the kernel stalls delivery of every multiplexed stream until that one segment is retransmitted. HTTP/3 over QUIC solves this by running independent UDP streams with per-stream loss recovery. Escalation metadata: verify dashboards before applying configuration updates, record the runbook reference RB-NET-4508 and alert identifier ALT_NET_1192 in the incident timeline, validate staging rollout metrics for fifteen minutes, and notify the Core Infrastructure Team on-call rotation if error rates persist."
+  },
+  {
+    "id": "net_07",
+    "title": "Nagle Algorithm & Delayed ACK 40ms Stall",
+    "text": "Linux Networking Runbook (RB-NET-4525, alert ALT_NET_1205). Owned by Core Infrastructure Team; standard diagnostics: sysctl / ss / tcpdump. Combining TCP Nagle's algorithm (waiting to coalesce tiny packets) with TCP Delayed ACK (waiting 40 ms to piggyback acknowledgments) inserts an artificial 40 ms pause on every write-write-read RPC pattern. Always enable TCP_NODELAY on low-latency API, Redis, and database sockets. Escalation metadata: verify dashboards before applying configuration updates, record the runbook reference RB-NET-4525 and alert identifier ALT_NET_1205 in the incident timeline, validate staging rollout metrics for fifteen minutes, and notify the Core Infrastructure Team on-call rotation if error rates persist."
+  },
+  {
+    "id": "net_08",
+    "title": "DNS TTL Caching & Stale Failover IPs",
+    "text": "Linux Networking Runbook (RB-NET-4542, alert ALT_NET_1218). Owned by Core Infrastructure Team; standard diagnostics: sysctl / ss / tcpdump. Setting DNS record TTLs to 3600 seconds saves lookup bandwidth but leaves clients pinned to a dead regional load balancer for an hour during disaster failover. Worse, older JVM runtimes cache DNS indefinitely unless networkaddress.cache.ttl is explicitly configured to 30 seconds. Escalation metadata: verify dashboards before applying configuration updates, record the runbook reference RB-NET-4542 and alert identifier ALT_NET_1218 in the incident timeline, validate staging rollout metrics for fifteen minutes, and notify the Core Infrastructure Team on-call rotation if error rates persist."
+  },
+  {
+    "id": "red_01",
+    "title": "Redis Single-Threaded Event Loop & KEYS * Freeze",
+    "text": "Redis Caching Runbook (RB-RED-4559, alert ALT_RED_1231). Owned by Storage & Cache Team; standard diagnostics: redis-cli / INFO / redis.conf. Redis executes commands sequentially on one main thread so O(1) operations run in microseconds without lock overhead. Running KEYS * or SMEMBERS on a million-entry keyspace blocks the entire event loop for hundreds of milliseconds, stalling every client. Use cursor-based SCAN with COUNT 100 in production. Escalation metadata: verify dashboards before applying configuration updates, record the runbook reference RB-RED-4559 and alert identifier ALT_RED_1231 in the incident timeline, validate staging rollout metrics for fifteen minutes, and notify the Storage & Cache Team on-call rotation if error rates persist."
+  },
+  {
+    "id": "red_02",
+    "title": "Redis Cache Stampede & Thundering Herd",
+    "text": "Redis Caching Runbook (RB-RED-4576, alert ALT_RED_1244). Owned by Storage & Cache Team; standard diagnostics: redis-cli / INFO / redis.conf. When a hot cached key expires under heavy concurrency, hundreds of simultaneous requests miss Redis at once and slam the origin database with the exact same expensive SQL query. Prevent cache stampedes with singleflight request coalescing, probabilistic early expiration (XFetch), or a short-TTL distributed mutex lease. Escalation metadata: verify dashboards before applying configuration updates, record the runbook reference RB-RED-4576 and alert identifier ALT_RED_1244 in the incident timeline, validate staging rollout metrics for fifteen minutes, and notify the Storage & Cache Team on-call rotation if error rates persist."
+  },
+  {
+    "id": "red_03",
+    "title": "Redis Memory Eviction Policies (allkeys-lru)",
+    "text": "Redis Caching Runbook (RB-RED-4593, alert ALT_RED_1257). Owned by Storage & Cache Team; standard diagnostics: redis-cli / INFO / redis.conf. When Redis hits maxmemory with the default noeviction policy, every write command fails with OOM command not allowed when used memory > maxmemory. For pure caches, configure maxmemory-policy allkeys-lru or allkeys-lfu so stale keys are evicted automatically instead of throwing write errors. Escalation metadata: verify dashboards before applying configuration updates, record the runbook reference RB-RED-4593 and alert identifier ALT_RED_1257 in the incident timeline, validate staging rollout metrics for fifteen minutes, and notify the Storage & Cache Team on-call rotation if error rates persist."
+  },
+  {
+    "id": "red_04",
+    "title": "Redis AOF vs RDB Persistence Durability",
+    "text": "Redis Caching Runbook (RB-RED-4610, alert ALT_RED_1270). Owned by Storage & Cache Team; standard diagnostics: redis-cli / INFO / redis.conf. RDB snapshots fork the Redis process periodically, giving fast restarts but losing minutes of writes on a crash. Append-Only File (AOF) with appendfsync everysec logs every mutation and bounds worst-case data loss to one second while keeping latency smooth. Note that BGSAVE fork uses copy-on-write RAM, so keep vm.overcommit_memory = 1. Escalation metadata: verify dashboards before applying configuration updates, record the runbook reference RB-RED-4610 and alert identifier ALT_RED_1270 in the incident timeline, validate staging rollout metrics for fifteen minutes, and notify the Storage & Cache Team on-call rotation if error rates persist."
+  },
+  {
+    "id": "red_05",
+    "title": "Redis Pipelining vs Round-Trip Overhead",
+    "text": "Redis Caching Runbook (RB-RED-4627, alert ALT_RED_1283). Owned by Storage & Cache Team; standard diagnostics: redis-cli / INFO / redis.conf. Sending 100 sequential GET commands over a 1 ms network link takes 100 ms purely in round-trip flight time even though Redis spends 0.05 ms executing them. Redis pipelining batches all 100 commands into a single TCP write and reads all 100 replies together, reducing total wall time from 100 ms to ~2 ms. Escalation metadata: verify dashboards before applying configuration updates, record the runbook reference RB-RED-4627 and alert identifier ALT_RED_1283 in the incident timeline, validate staging rollout metrics for fifteen minutes, and notify the Storage & Cache Team on-call rotation if error rates persist."
+  },
+  {
+    "id": "red_06",
+    "title": "Redis Hot Key Skew in Cluster Mode",
+    "text": "Redis Caching Runbook (RB-RED-4644, alert ALT_RED_1296). Owned by Storage & Cache Team; standard diagnostics: redis-cli / INFO / redis.conf. Redis Cluster partitions keys across 16,384 hash slots using CRC16(key) mod 16384. Even with 20 shards, a single viral celebrity profile key hashes to one shard and saturates its single CPU core. Mitigate hot keys with local L1 in-process caching (5-second TTL) or key salting across replica slots. Escalation metadata: verify dashboards before applying configuration updates, record the runbook reference RB-RED-4644 and alert identifier ALT_RED_1296 in the incident timeline, validate staging rollout metrics for fifteen minutes, and notify the Storage & Cache Team on-call rotation if error rates persist."
+  },
+  {
+    "id": "api_01",
+    "title": "HTTP 429 Too Many Requests & Retry-After Token Bucket",
+    "text": "Backend API Gateway Runbook (RB-API-4661, alert ALT_API_1309). Owned by Platform API Team; standard diagnostics: HTTP / Envoy / gRPC. Token bucket rate limiters allow controlled short bursts up to bucket capacity while enforcing a steady refill rate per API key. When a caller exceeds its quota, return HTTP 429 Too Many Requests with a Retry-After header and X-RateLimit-Remaining: 0 so well-behaved SDKs pause instead of hammering the gateway. Escalation metadata: verify dashboards before applying configuration updates, record the runbook reference RB-API-4661 and alert identifier ALT_API_1309 in the incident timeline, validate staging rollout metrics for fifteen minutes, and notify the Platform API Team on-call rotation if error rates persist."
+  },
+  {
+    "id": "api_02",
+    "title": "Idempotency Keys (X-Idempotency-Key) for Payments",
+    "text": "Backend API Gateway Runbook (RB-API-4678, alert ALT_API_1322). Owned by Platform API Team; standard diagnostics: HTTP / Envoy / gRPC. Mobile networks frequently time out after a server charges a credit card but before the HTTP 200 reaches the phone, prompting the user to tap Pay again. Require clients to send a UUID in X-Idempotency-Key, store the key atomically alongside the ledger write in the same DB transaction, and replay the stored response on retries so customers are never double-charged. Escalation metadata: verify dashboards before applying configuration updates, record the runbook reference RB-API-4678 and alert identifier ALT_API_1322 in the incident timeline, validate staging rollout metrics for fifteen minutes, and notify the Platform API Team on-call rotation if error rates persist."
+  },
+  {
+    "id": "api_03",
+    "title": "Circuit Breaker Pattern & Thread Pool Isolation",
+    "text": "Backend API Gateway Runbook (RB-API-4695, alert ALT_API_1335). Owned by Platform API Team; standard diagnostics: HTTP / Envoy / gRPC. When 20% of requests call a hung downstream partner with no timeout, every API worker thread blocks waiting, starving completely unrelated healthy endpoints like /login. Enforce strict connect and read timeouts (e.g. 120 ms), isolate dependencies with bulkheads, and trip a circuit breaker to fast-fail once error rates cross 50%. Escalation metadata: verify dashboards before applying configuration updates, record the runbook reference RB-API-4695 and alert identifier ALT_API_1335 in the incident timeline, validate staging rollout metrics for fifteen minutes, and notify the Platform API Team on-call rotation if error rates persist."
+  },
+  {
+    "id": "api_04",
+    "title": "Retry Storms & Exponential Backoff with Full Jitter",
+    "text": "Backend API Gateway Runbook (RB-API-4712, alert ALT_API_1348). Owned by Platform API Team; standard diagnostics: HTTP / Envoy / gRPC. When a struggling service drops 30% of requests and naive clients immediately retry three times in lockstep, incoming traffic triples right when the server is weakest, preventing recovery indefinitely. Always pair exponential backoff with full random jitter (sleep = random(0, min(cap, base * 2^attempt))) and enforce a global retry budget. Escalation metadata: verify dashboards before applying configuration updates, record the runbook reference RB-API-4712 and alert identifier ALT_API_1348 in the incident timeline, validate staging rollout metrics for fifteen minutes, and notify the Platform API Team on-call rotation if error rates persist."
+  },
+  {
+    "id": "api_05",
+    "title": "N+1 Query Storm in ORM Serializers",
+    "text": "Backend API Gateway Runbook (RB-API-4729, alert ALT_API_1361). Owned by Platform API Team; standard diagnostics: HTTP / Envoy / gRPC. Fetching 100 parent users in one SQL query and lazily accessing user.orders inside a loop fires 101 database queries per HTTP request\u2014101,000 queries at 1,000 concurrent users. Replace lazy ORM traversal with eager JOIN loading or a batched WHERE user_id IN (...) query, cutting latency by over 100x. Escalation metadata: verify dashboards before applying configuration updates, record the runbook reference RB-API-4729 and alert identifier ALT_API_1361 in the incident timeline, validate staging rollout metrics for fifteen minutes, and notify the Platform API Team on-call rotation if error rates persist."
+  },
+  {
+    "id": "api_06",
+    "title": "Cursor Pagination vs OFFSET Performance Decay",
+    "text": "Backend API Gateway Runbook (RB-API-4746, alert ALT_API_1374). Owned by Platform API Team; standard diagnostics: HTTP / Envoy / gRPC. SQL OFFSET 100000 LIMIT 20 forces the database to scan and discard 100,000 rows before returning 20, making deep pages linearly slower and causing duplicate items when new rows are inserted. Use keyset (cursor) pagination with WHERE (created_at, id) < ($1, $2) ORDER BY created_at DESC, id DESC LIMIT 20 for constant O(log N) speed. Escalation metadata: verify dashboards before applying configuration updates, record the runbook reference RB-API-4746 and alert identifier ALT_API_1374 in the incident timeline, validate staging rollout metrics for fifteen minutes, and notify the Platform API Team on-call rotation if error rates persist."
+  },
+  {
+    "id": "api_07",
+    "title": "gRPC Protobuf vs REST JSON Payload Overhead",
+    "text": "Backend API Gateway Runbook (RB-API-4763, alert ALT_API_1387). Owned by Platform API Team; standard diagnostics: HTTP / Envoy / gRPC. Internal microservice fan-outs exchanging large arrays over REST JSON spend substantial CPU on string parsing and repeated field-name serialization. Switching hot internal RPC paths to gRPC with binary Protocol Buffers over persistent HTTP/2 connections shrinks payload sizes by 60 to 80% and cuts serialization CPU. Escalation metadata: verify dashboards before applying configuration updates, record the runbook reference RB-API-4763 and alert identifier ALT_API_1387 in the incident timeline, validate staging rollout metrics for fifteen minutes, and notify the Platform API Team on-call rotation if error rates persist."
+  },
+  {
+    "id": "api_08",
+    "title": "JWT Stateless Revocation Problem & Short TTLs",
+    "text": "Backend API Gateway Runbook (RB-API-4780, alert ALT_API_1400). Owned by Platform API Team; standard diagnostics: HTTP / Envoy / gRPC. JSON Web Tokens verify signatures locally without querying a session database, which means a compromised token remains valid until its exp timestamp passes. Keep access token lifetimes short (5 to 15 minutes), pair them with rotating opaque refresh tokens stored in Redis/Postgres, and revoke refresh tokens immediately on logout. Escalation metadata: verify dashboards before applying configuration updates, record the runbook reference RB-API-4780 and alert identifier ALT_API_1400 in the incident timeline, validate staging rollout metrics for fifteen minutes, and notify the Platform API Team on-call rotation if error rates persist."
+  },
+  {
+    "id": "kaf_01",
+    "title": "Kafka Consumer Lag & Partition Parallelism Limit",
+    "text": "Kafka Streaming Runbook (RB-KAF-4797, alert ALT_KAF_1413). Owned by Event Platform Team; standard diagnostics: kafka-consumer-groups / topics. Inside a Kafka consumer group, each topic partition can be assigned to at most one consumer instance at a time. Spinning up 12 pods for a topic with only 4 partitions leaves 8 pods completely idle while lag grows. Match partition count to peak required consumer concurrency and key messages carefully to prevent hot partitions. Escalation metadata: verify dashboards before applying configuration updates, record the runbook reference RB-KAF-4797 and alert identifier ALT_KAF_1413 in the incident timeline, validate staging rollout metrics for fifteen minutes, and notify the Event Platform Team on-call rotation if error rates persist."
+  },
+  {
+    "id": "kaf_02",
+    "title": "Kafka Rebalance Storm & max.poll.interval.ms",
+    "text": "Kafka Streaming Runbook (RB-KAF-4814, alert ALT_KAF_1426). Owned by Event Platform Team; standard diagnostics: kafka-consumer-groups / topics. If a consumer takes longer than max.poll.interval.ms (default 5 minutes) to process a single batch before calling poll() again, the group coordinator assumes it died and triggers a stop-the-world rebalance, reassigning partitions and replaying messages repeatedly. Lower max.poll.records so each batch finishes well inside the deadline. Escalation metadata: verify dashboards before applying configuration updates, record the runbook reference RB-KAF-4814 and alert identifier ALT_KAF_1426 in the incident timeline, validate staging rollout metrics for fifteen minutes, and notify the Event Platform Team on-call rotation if error rates persist."
+  },
+  {
+    "id": "kaf_03",
+    "title": "Kafka Exactly-Once Semantics vs Idempotent Consumers",
+    "text": "Kafka Streaming Runbook (RB-KAF-4831, alert ALT_KAF_1439). Owned by Event Platform Team; standard diagnostics: kafka-consumer-groups / topics. Even with enable.idempotence=true on the Kafka producer, network crashes between processing a message and committing the consumer offset deliver at-least-once messages. True end-to-end safety comes from storing the processed event_id inside the destination database transaction so duplicate deliveries are ignored cleanly. Escalation metadata: verify dashboards before applying configuration updates, record the runbook reference RB-KAF-4831 and alert identifier ALT_KAF_1439 in the incident timeline, validate staging rollout metrics for fifteen minutes, and notify the Event Platform Team on-call rotation if error rates persist."
+  },
+  {
+    "id": "kaf_04",
+    "title": "Dead Letter Queue (DLQ) for Poison Pill Messages",
+    "text": "Kafka Streaming Runbook (RB-KAF-4848, alert ALT_KAF_1452). Owned by Event Platform Team; standard diagnostics: kafka-consumer-groups / topics. A single malformed JSON event that throws an unhandled deserialization exception blocks a Kafka partition forever because the consumer crashes before advancing its offset. Catch permanent schema errors, route the poison pill payload with stack trace metadata to a Dead Letter Queue topic, commit the offset, and alert engineers. Escalation metadata: verify dashboards before applying configuration updates, record the runbook reference RB-KAF-4848 and alert identifier ALT_KAF_1452 in the incident timeline, validate staging rollout metrics for fifteen minutes, and notify the Event Platform Team on-call rotation if error rates persist."
+  },
+  {
+    "id": "obs_01",
+    "title": "Why Averages Lie: p95 and p99 Tail Latency",
+    "text": "Observability & Telemetry Runbook (RB-OBS-4865, alert ALT_OBS_1465). Owned by Site Reliability Team; standard diagnostics: Prometheus / OpenTelemetry. An API averaging 3.3 ms can still have a p99 latency of 60 ms\u2014meaning 1 in 100 requests is 18x slower. In a microservice page that fans out to 20 backend calls, the probability that at least one call hits the p99 tail is 1 - 0.99^20 = 18.2%. Always alert on HDR histograms (p95, p99, p99.9) rather than arithmetic means. Escalation metadata: verify dashboards before applying configuration updates, record the runbook reference RB-OBS-4865 and alert identifier ALT_OBS_1465 in the incident timeline, validate staging rollout metrics for fifteen minutes, and notify the Site Reliability Team on-call rotation if error rates persist."
+  },
+  {
+    "id": "obs_02",
+    "title": "SLO, Error Budget & Burn Rate Alerts",
+    "text": "Observability & Telemetry Runbook (RB-OBS-4882, alert ALT_OBS_1478). Owned by Site Reliability Team; standard diagnostics: Prometheus / OpenTelemetry. A 99.9% monthly Service Level Objective allows exactly 43.2 minutes of downtime (or 0.1% failed requests) per 30-day window. That allowance is your error budget. Rather than paging on single blips, trigger multi-window burn-rate alerts when you are consuming 2% of the monthly budget in one hour. Escalation metadata: verify dashboards before applying configuration updates, record the runbook reference RB-OBS-4882 and alert identifier ALT_OBS_1478 in the incident timeline, validate staging rollout metrics for fifteen minutes, and notify the Site Reliability Team on-call rotation if error rates persist."
+  },
+  {
+    "id": "obs_03",
+    "title": "OpenTelemetry Distributed Trace Context (traceparent)",
+    "text": "Observability & Telemetry Runbook (RB-OBS-4899, alert ALT_OBS_1491). Owned by Site Reliability Team; standard diagnostics: Prometheus / OpenTelemetry. Debugging a slow request across 12 microservices is impossible with isolated text logs. Propagate the W3C traceparent header (version-traceId-parentId-flags) across every HTTP call and queue message so OpenTelemetry stitches spans into a single flamegraph waterfall showing the exact slow hop. Escalation metadata: verify dashboards before applying configuration updates, record the runbook reference RB-OBS-4899 and alert identifier ALT_OBS_1491 in the incident timeline, validate staging rollout metrics for fifteen minutes, and notify the Site Reliability Team on-call rotation if error rates persist."
+  },
+  {
+    "id": "obs_04",
+    "title": "Prometheus High-Cardinality Label Explosion",
+    "text": "Observability & Telemetry Runbook (RB-OBS-4916, alert ALT_OBS_1504). Owned by Site Reliability Team; standard diagnostics: Prometheus / OpenTelemetry. Attaching unbounded values like user_id, request_id, or raw URL paths as Prometheus metric labels creates millions of unique time series, blowing up TSDB RAM and slowing PromQL queries to a crawl. Keep metric labels low-cardinality (route template, status class, region) and put high-cardinality IDs in structured logs or traces. Escalation metadata: verify dashboards before applying configuration updates, record the runbook reference RB-OBS-4916 and alert identifier ALT_OBS_1504 in the incident timeline, validate staging rollout metrics for fifteen minutes, and notify the Site Reliability Team on-call rotation if error rates persist."
+  },
+  {
+    "id": "sys_01",
+    "title": "CPU Data Race on Unprotected Counter (x86 LOCK ADD)",
+    "text": "Linux Systems Performance Runbook (RB-SYS-4933, alert ALT_SYS_1517). Owned by Kernel & Runtime Team; standard diagnostics: perf / strace / memory. Incrementing a shared variable with count++ looks atomic in C or Java, but x86-64 compiles it into three separate instructions: mov load, add 1, and mov store. Two cores executing concurrently overwrite each other and lose up to 50% of updates. Use _Atomic (which emits a single hardware lock add instruction) or a mutex. Escalation metadata: verify dashboards before applying configuration updates, record the runbook reference RB-SYS-4933 and alert identifier ALT_SYS_1517 in the incident timeline, validate staging rollout metrics for fifteen minutes, and notify the Kernel & Runtime Team on-call rotation if error rates persist."
+  },
+  {
+    "id": "sys_02",
+    "title": "False Sharing Across 64-Byte CPU Cache Lines",
+    "text": "Linux Systems Performance Runbook (RB-SYS-4950, alert ALT_SYS_1530). Owned by Kernel & Runtime Team; standard diagnostics: perf / strace / memory. When two threads on different CPU cores repeatedly write to two completely independent integers that happen to sit within the same 64-byte L1 cache line, the MESI cache-coherency protocol bounces the line back and forth across cores, slowing throughput by 5x to 10x. Pad per-thread counters with alignas(64) to isolate cache lines. Escalation metadata: verify dashboards before applying configuration updates, record the runbook reference RB-SYS-4950 and alert identifier ALT_SYS_1530 in the incident timeline, validate staging rollout metrics for fifteen minutes, and notify the Kernel & Runtime Team on-call rotation if error rates persist."
+  },
+  {
+    "id": "sys_03",
+    "title": "Linux File Descriptor Limit (EMFILE: Too Many Open Files)",
+    "text": "Linux Systems Performance Runbook (RB-SYS-4967, alert ALT_SYS_1543). Owned by Kernel & Runtime Team; standard diagnostics: perf / strace / memory. Every open socket, pipe, and file consumes a file descriptor. Under Linux defaults (ulimit -n 1024), a busy reverse proxy or WebSocket server quickly fails accept() with errno EMFILE (Too many open files). Raise LimitNOFILE=1048576 in the systemd unit and verify /proc/<pid>/limits. Escalation metadata: verify dashboards before applying configuration updates, record the runbook reference RB-SYS-4967 and alert identifier ALT_SYS_1543 in the incident timeline, validate staging rollout metrics for fifteen minutes, and notify the Kernel & Runtime Team on-call rotation if error rates persist."
+  },
+  {
+    "id": "sys_04",
+    "title": "Linux Page Cache & Zero-Copy sendfile()",
+    "text": "Linux Systems Performance Runbook (RB-SYS-4984, alert ALT_SYS_1556). Owned by Kernel & Runtime Team; standard diagnostics: perf / strace / memory. Serving static files with read() followed by write() copies bytes four times across kernel and user space with two extra context switches. The sendfile() syscall transfers bytes directly from the Linux kernel page cache to the network socket buffer via DMA without ever copying into user-space memory. Escalation metadata: verify dashboards before applying configuration updates, record the runbook reference RB-SYS-4984 and alert identifier ALT_SYS_1556 in the incident timeline, validate staging rollout metrics for fifteen minutes, and notify the Kernel & Runtime Team on-call rotation if error rates persist."
+  },
+  {
+    "id": "sys_05",
+    "title": "Consistent Hashing for Distributed Cache Shards",
+    "text": "Linux Systems Performance Runbook (RB-SYS-5001, alert ALT_SYS_1569). Owned by Kernel & Runtime Team; standard diagnostics: perf / strace / memory. Naive modulo sharding (hash(key) % N) remaps roughly 90% of all cached keys whenever you add or remove a single node, triggering a massive origin database meltdown. Consistent hashing places nodes and virtual nodes around a 32-bit ring so adding one server remaps only ~1/N of the keys. Escalation metadata: verify dashboards before applying configuration updates, record the runbook reference RB-SYS-5001 and alert identifier ALT_SYS_1569 in the incident timeline, validate staging rollout metrics for fifteen minutes, and notify the Kernel & Runtime Team on-call rotation if error rates persist."
+  },
+  {
+    "id": "sys_06",
+    "title": "Bloom Filters for Fast Negative Disk Lookups",
+    "text": "Linux Systems Performance Runbook (RB-SYS-5018, alert ALT_SYS_1582). Owned by Kernel & Runtime Team; standard diagnostics: perf / strace / memory. LSM-tree storage engines like RocksDB and Cassandra place a compact in-memory Bloom filter in front of every SSTable file on disk. Using multiple hash functions over a bit array, the filter answers 'definitely not present' in nanoseconds using ~10 bits per key, skipping 99% of unnecessary disk seeks for missing keys. Escalation metadata: verify dashboards before applying configuration updates, record the runbook reference RB-SYS-5018 and alert identifier ALT_SYS_1582 in the incident timeline, validate staging rollout metrics for fifteen minutes, and notify the Kernel & Runtime Team on-call rotation if error rates persist."
+  },
+  {
+    "id": "ai_01",
+    "title": "RAG Chunking Overlap & Boundary Fact Loss",
+    "text": "AI Retrieval & Inference Runbook (RB-AI-5035, alert ALT_AI_1595). Owned by Applied ML Platform Team; standard diagnostics: PyTorch / Embeddings / LLM. Splitting documents into rigid non-overlapping 500-token chunks frequently cuts a sentence right between a symptom and its root-cause command, ruining retrieval quality. Using sliding windows with 15 to 20% token overlap and prepending the document title to every chunk preserves local context across boundaries. Escalation metadata: verify dashboards before applying configuration updates, record the runbook reference RB-AI-5035 and alert identifier ALT_AI_1595 in the incident timeline, validate staging rollout metrics for fifteen minutes, and notify the Applied ML Platform Team on-call rotation if error rates persist."
+  },
+  {
+    "id": "ai_02",
+    "title": "Why Dense Vector Search Fails on Exact Error Codes",
+    "text": "AI Retrieval & Inference Runbook (RB-AI-5052, alert ALT_AI_1608). Owned by Applied ML Platform Team; standard diagnostics: PyTorch / Embeddings / LLM. Bi-encoder embedding models compress an entire paragraph into one 384-dimensional semantic vector. They excel at paraphrases and synonyms, but subword tokenizers fracture rare identifiers like ERR_42P01, SKUs, or exact CLI flags like --max-old-space-size, causing pure cosine similarity to rank the wrong document. Escalation metadata: verify dashboards before applying configuration updates, record the runbook reference RB-AI-5052 and alert identifier ALT_AI_1608 in the incident timeline, validate staging rollout metrics for fifteen minutes, and notify the Applied ML Platform Team on-call rotation if error rates persist."
+  },
+  {
+    "id": "ai_03",
+    "title": "Okapi BM25 Term Saturation & Length Normalization",
+    "text": "AI Retrieval & Inference Runbook (RB-AI-5069, alert ALT_AI_1621). Owned by Applied ML Platform Team; standard diagnostics: PyTorch / Embeddings / LLM. Classic TF-IDF over-rewards documents that repeat a keyword 50 times or short stub pages. Okapi BM25 fixes both flaws using saturation parameter k1 (typically 1.5, capping diminishing returns of repeated words) and length normalization b (0.75, comparing document length against corpus average). Escalation metadata: verify dashboards before applying configuration updates, record the runbook reference RB-AI-5069 and alert identifier ALT_AI_1621 in the incident timeline, validate staging rollout metrics for fifteen minutes, and notify the Applied ML Platform Team on-call rotation if error rates persist."
+  },
+  {
+    "id": "ai_04",
+    "title": "Reciprocal Rank Fusion (RRF) Scoreless Merging",
+    "text": "AI Retrieval & Inference Runbook (RB-AI-5086, alert ALT_AI_1634). Owned by Applied ML Platform Team; standard diagnostics: PyTorch / Embeddings / LLM. BM25 outputs unbounded positive scores (e.g. 14.7) while cosine similarity outputs values in [-1, 1], making naive weighted sums brittle across queries. Reciprocal Rank Fusion ignores raw scores and fuses rank positions via sum(1 / (k + rank)) with k=60, cleanly promoting documents that score high in either or both retrievers. Escalation metadata: verify dashboards before applying configuration updates, record the runbook reference RB-AI-5086 and alert identifier ALT_AI_1634 in the incident timeline, validate staging rollout metrics for fifteen minutes, and notify the Applied ML Platform Team on-call rotation if error rates persist."
+  },
+  {
+    "id": "ai_05",
+    "title": "HNSW Approximate Nearest Neighbor Search (ef_search)",
+    "text": "AI Retrieval & Inference Runbook (RB-AI-5103, alert ALT_AI_1647). Owned by Applied ML Platform Team; standard diagnostics: PyTorch / Embeddings / LLM. Exact brute-force cosine similarity scans every vector in O(N), which slows down past 100,000 chunks. Hierarchical Navigable Small World (HNSW) graphs build layered expressways that find 98% of exact neighbors in O(log N) sub-millisecond time; increasing ef_search trades a few extra microseconds for higher Recall@5. Escalation metadata: verify dashboards before applying configuration updates, record the runbook reference RB-AI-5103 and alert identifier ALT_AI_1647 in the incident timeline, validate staging rollout metrics for fifteen minutes, and notify the Applied ML Platform Team on-call rotation if error rates persist."
+  },
+  {
+    "id": "ai_06",
+    "title": "LLM KV Cache Memory Bottleneck & PagedAttention",
+    "text": "AI Retrieval & Inference Runbook (RB-AI-5120, alert ALT_AI_1660). Owned by Applied ML Platform Team; standard diagnostics: PyTorch / Embeddings / LLM. During autoregressive decoding, transformers cache Key and Value tensors for every past token so attention stays linear per step instead of quadratic. For long contexts and large batches, the KV cache consumes tens of gigabytes of VRAM; PagedAttention allocates KV blocks like virtual memory pages, eliminating fragmentation. Escalation metadata: verify dashboards before applying configuration updates, record the runbook reference RB-AI-5120 and alert identifier ALT_AI_1660 in the incident timeline, validate staging rollout metrics for fifteen minutes, and notify the Applied ML Platform Team on-call rotation if error rates persist."
+  },
+  {
+    "id": "dist_01",
+    "title": "PostgreSQL Checkpoint Spread Tuning",
+    "text": "PostgreSQL Database Runbook (RB-PG-7119, alert ALT_PG_2111). Owned by Database Reliability Engineering; standard diagnostics: psql / pg_stat / postgresql.conf. Adjust checkpoint_completion_target to 0.9 and max_wal_size to smooth periodic disk write spikes during heavy bulk ingestion. Escalation metadata: verify dashboards before applying configuration updates, record the runbook reference RB-PG-7119 and alert identifier ALT_PG_2111 in the incident timeline, validate staging rollout metrics for fifteen minutes, and notify the Database Reliability Engineering on-call rotation if error rates persist."
+  },
+  {
+    "id": "dist_02",
+    "title": "PostgreSQL Shared Buffers Sizing",
+    "text": "PostgreSQL Database Runbook (RB-PG-7138, alert ALT_PG_2122). Owned by Database Reliability Engineering; standard diagnostics: psql / pg_stat / postgresql.conf. Allocate roughly 25% of host RAM to shared_buffers while leaving the remainder for the OS page cache and sort work_mem. Escalation metadata: verify dashboards before applying configuration updates, record the runbook reference RB-PG-7138 and alert identifier ALT_PG_2122 in the incident timeline, validate staging rollout metrics for fifteen minutes, and notify the Database Reliability Engineering on-call rotation if error rates persist."
+  },
+  {
+    "id": "dist_03",
+    "title": "PostgreSQL TOAST Compression Strategy",
+    "text": "PostgreSQL Database Runbook (RB-PG-7157, alert ALT_PG_2133). Owned by Database Reliability Engineering; standard diagnostics: psql / pg_stat / postgresql.conf. Oversized JSONB or text columns exceeding 2 KB are compressed and moved out-of-line into TOAST tables using LZ4 or pglz. Escalation metadata: verify dashboards before applying configuration updates, record the runbook reference RB-PG-7157 and alert identifier ALT_PG_2133 in the incident timeline, validate staging rollout metrics for fifteen minutes, and notify the Database Reliability Engineering on-call rotation if error rates persist."
+  },
+  {
+    "id": "dist_04",
+    "title": "PostgreSQL Partial Index Filtering",
+    "text": "PostgreSQL Database Runbook (RB-PG-7176, alert ALT_PG_2144). Owned by Database Reliability Engineering; standard diagnostics: psql / pg_stat / postgresql.conf. Create partial indexes with WHERE status = 'pending' to shrink index size by 95% when only active rows are queried. Escalation metadata: verify dashboards before applying configuration updates, record the runbook reference RB-PG-7176 and alert identifier ALT_PG_2144 in the incident timeline, validate staging rollout metrics for fifteen minutes, and notify the Database Reliability Engineering on-call rotation if error rates persist."
+  },
+  {
+    "id": "dist_05",
+    "title": "PostgreSQL Statement Timeout Guardrails",
+    "text": "PostgreSQL Database Runbook (RB-PG-7195, alert ALT_PG_2155). Owned by Database Reliability Engineering; standard diagnostics: psql / pg_stat / postgresql.conf. Configure statement_timeout per web role to abort runaway analytical queries before they consume all backend CPU cores. Escalation metadata: verify dashboards before applying configuration updates, record the runbook reference RB-PG-7195 and alert identifier ALT_PG_2155 in the incident timeline, validate staging rollout metrics for fifteen minutes, and notify the Database Reliability Engineering on-call rotation if error rates persist."
+  },
+  {
+    "id": "dist_06",
+    "title": "PostgreSQL Streaming Standby Lag",
+    "text": "PostgreSQL Database Runbook (RB-PG-7214, alert ALT_PG_2166). Owned by Database Reliability Engineering; standard diagnostics: psql / pg_stat / postgresql.conf. Monitor pg_stat_replication replay_lag on physical standbys when network congestion delays WAL shipping across availability zones. Escalation metadata: verify dashboards before applying configuration updates, record the runbook reference RB-PG-7214 and alert identifier ALT_PG_2166 in the incident timeline, validate staging rollout metrics for fifteen minutes, and notify the Database Reliability Engineering on-call rotation if error rates persist."
+  },
+  {
+    "id": "dist_07",
+    "title": "PostgreSQL BRIN Indexes for Time-Series",
+    "text": "PostgreSQL Database Runbook (RB-PG-7233, alert ALT_PG_2177). Owned by Database Reliability Engineering; standard diagnostics: psql / pg_stat / postgresql.conf. Block Range Indexes store min and max values per 128-page block, using kilobytes instead of gigabytes on append-only event logs. Escalation metadata: verify dashboards before applying configuration updates, record the runbook reference RB-PG-7233 and alert identifier ALT_PG_2177 in the incident timeline, validate staging rollout metrics for fifteen minutes, and notify the Database Reliability Engineering on-call rotation if error rates persist."
+  },
+  {
+    "id": "dist_08",
+    "title": "PostgreSQL Foreign Key Index Overhead",
+    "text": "PostgreSQL Database Runbook (RB-PG-7252, alert ALT_PG_2188). Owned by Database Reliability Engineering; standard diagnostics: psql / pg_stat / postgresql.conf. Unindexed foreign key columns force full sequential scans on child tables whenever a parent row is deleted. Escalation metadata: verify dashboards before applying configuration updates, record the runbook reference RB-PG-7252 and alert identifier ALT_PG_2188 in the incident timeline, validate staging rollout metrics for fifteen minutes, and notify the Database Reliability Engineering on-call rotation if error rates persist."
+  },
+  {
+    "id": "dist_09",
+    "title": "Kubernetes InitContainers Migration Hook",
+    "text": "Kubernetes Cluster Runbook (RB-K8S-7271, alert ALT_K8S_2199). Owned by Container Platform Team; standard diagnostics: kubectl / kubelet / cgroups. Run database schema checks in an initContainer so the main application pod never starts against an uninitialized schema. Escalation metadata: verify dashboards before applying configuration updates, record the runbook reference RB-K8S-7271 and alert identifier ALT_K8S_2199 in the incident timeline, validate staging rollout metrics for fifteen minutes, and notify the Container Platform Team on-call rotation if error rates persist."
+  },
+  {
+    "id": "dist_10",
+    "title": "Kubernetes Ephemeral Storage Eviction",
+    "text": "Kubernetes Cluster Runbook (RB-K8S-7290, alert ALT_K8S_2210). Owned by Container Platform Team; standard diagnostics: kubectl / kubelet / cgroups. Unbounded container logs written to /tmp exhaust node ephemeral-storage and trigger kubelet pod eviction. Escalation metadata: verify dashboards before applying configuration updates, record the runbook reference RB-K8S-7290 and alert identifier ALT_K8S_2210 in the incident timeline, validate staging rollout metrics for fifteen minutes, and notify the Container Platform Team on-call rotation if error rates persist."
+  },
+  {
+    "id": "dist_11",
+    "title": "Kubernetes NetworkPolicy Default Deny",
+    "text": "Kubernetes Cluster Runbook (RB-K8S-7309, alert ALT_K8S_2221). Owned by Container Platform Team; standard diagnostics: kubectl / kubelet / cgroups. Apply a namespace-wide default-deny ingress NetworkPolicy and explicitly allowlist only required service-to-service ports. Escalation metadata: verify dashboards before applying configuration updates, record the runbook reference RB-K8S-7309 and alert identifier ALT_K8S_2221 in the incident timeline, validate staging rollout metrics for fifteen minutes, and notify the Container Platform Team on-call rotation if error rates persist."
+  },
+  {
+    "id": "dist_12",
+    "title": "Kubernetes Topology Spread Constraints",
+    "text": "Kubernetes Cluster Runbook (RB-K8S-7328, alert ALT_K8S_2232). Owned by Container Platform Team; standard diagnostics: kubectl / kubelet / cgroups. Use maxSkew: 1 on topology.kubernetes.io/zone so replicas distribute evenly across data centers. Escalation metadata: verify dashboards before applying configuration updates, record the runbook reference RB-K8S-7328 and alert identifier ALT_K8S_2232 in the incident timeline, validate staging rollout metrics for fifteen minutes, and notify the Container Platform Team on-call rotation if error rates persist."
+  },
+  {
+    "id": "dist_13",
+    "title": "Kubernetes StartupProbe for Slow Boot",
+    "text": "Kubernetes Cluster Runbook (RB-K8S-7347, alert ALT_K8S_2243). Owned by Container Platform Team; standard diagnostics: kubectl / kubelet / cgroups. Configure startupProbe with a generous failureThreshold for legacy Java services so livenessProbe never kills slow warmups. Escalation metadata: verify dashboards before applying configuration updates, record the runbook reference RB-K8S-7347 and alert identifier ALT_K8S_2243 in the incident timeline, validate staging rollout metrics for fifteen minutes, and notify the Container Platform Team on-call rotation if error rates persist."
+  },
+  {
+    "id": "dist_14",
+    "title": "Kubernetes ResourceQuota Namespace Caps",
+    "text": "Kubernetes Cluster Runbook (RB-K8S-7366, alert ALT_K8S_2254). Owned by Container Platform Team; standard diagnostics: kubectl / kubelet / cgroups. Enforce per-namespace CPU and memory ResourceQuota objects so one staging workload cannot starve production nodes. Escalation metadata: verify dashboards before applying configuration updates, record the runbook reference RB-K8S-7366 and alert identifier ALT_K8S_2254 in the incident timeline, validate staging rollout metrics for fifteen minutes, and notify the Container Platform Team on-call rotation if error rates persist."
+  },
+  {
+    "id": "dist_15",
+    "title": "Kubernetes ConfigMap Hot Reloading",
+    "text": "Kubernetes Cluster Runbook (RB-K8S-7385, alert ALT_K8S_2265). Owned by Container Platform Team; standard diagnostics: kubectl / kubelet / cgroups. Mounting ConfigMaps via subPath disables automatic symlink updates; mount the directory root to observe live edits. Escalation metadata: verify dashboards before applying configuration updates, record the runbook reference RB-K8S-7385 and alert identifier ALT_K8S_2265 in the incident timeline, validate staging rollout metrics for fifteen minutes, and notify the Container Platform Team on-call rotation if error rates persist."
+  },
+  {
+    "id": "dist_16",
+    "title": "Kubernetes TerminationGracePeriodSeconds",
+    "text": "Kubernetes Cluster Runbook (RB-K8S-7404, alert ALT_K8S_2276). Owned by Container Platform Team; standard diagnostics: kubectl / kubelet / cgroups. Extend terminationGracePeriodSeconds beyond preStop plus worst-case request duration so SIGKILL never interrupts active writes. Escalation metadata: verify dashboards before applying configuration updates, record the runbook reference RB-K8S-7404 and alert identifier ALT_K8S_2276 in the incident timeline, validate staging rollout metrics for fifteen minutes, and notify the Container Platform Team on-call rotation if error rates persist."
+  },
+  {
+    "id": "dist_17",
+    "title": "Linux TCP SYN Cookies Protection",
+    "text": "Linux Networking Runbook (RB-NET-7423, alert ALT_NET_2287). Owned by Core Infrastructure Team; standard diagnostics: sysctl / ss / tcpdump. Enable net.ipv4.tcp_syncookies = 1 so half-open SYN floods do not exhaust the kernel SYN queue. Escalation metadata: verify dashboards before applying configuration updates, record the runbook reference RB-NET-7423 and alert identifier ALT_NET_2287 in the incident timeline, validate staging rollout metrics for fifteen minutes, and notify the Core Infrastructure Team on-call rotation if error rates persist."
+  },
+  {
+    "id": "dist_18",
+    "title": "Linux MTU Path Discovery Blackholes",
+    "text": "Linux Networking Runbook (RB-NET-7442, alert ALT_NET_2298). Owned by Core Infrastructure Team; standard diagnostics: sysctl / ss / tcpdump. Blocking ICMP Fragmentation Needed packets breaks Path MTU Discovery and stalls large TLS payloads silently. Escalation metadata: verify dashboards before applying configuration updates, record the runbook reference RB-NET-7442 and alert identifier ALT_NET_2298 in the incident timeline, validate staging rollout metrics for fifteen minutes, and notify the Core Infrastructure Team on-call rotation if error rates persist."
+  },
+  {
+    "id": "dist_19",
+    "title": "Linux BBR Congestion Control",
+    "text": "Linux Networking Runbook (RB-NET-7461, alert ALT_NET_2309). Owned by Core Infrastructure Team; standard diagnostics: sysctl / ss / tcpdump. Switching net.ipv4.tcp_congestion_control from cubic to bbr improves throughput on high-BDP WAN links with mild packet loss. Escalation metadata: verify dashboards before applying configuration updates, record the runbook reference RB-NET-7461 and alert identifier ALT_NET_2309 in the incident timeline, validate staging rollout metrics for fifteen minutes, and notify the Core Infrastructure Team on-call rotation if error rates persist."
+  },
+  {
+    "id": "dist_20",
+    "title": "Reverse Proxy X-Forwarded-For Trust",
+    "text": "Linux Networking Runbook (RB-NET-7480, alert ALT_NET_2320). Owned by Core Infrastructure Team; standard diagnostics: sysctl / ss / tcpdump. Strip untrusted client-supplied X-Forwarded-For headers at the edge proxy so callers cannot spoof IP rate limiters. Escalation metadata: verify dashboards before applying configuration updates, record the runbook reference RB-NET-7480 and alert identifier ALT_NET_2320 in the incident timeline, validate staging rollout metrics for fifteen minutes, and notify the Core Infrastructure Team on-call rotation if error rates persist."
+  },
+  {
+    "id": "dist_21",
+    "title": "mTLS Client Certificate Rotation",
+    "text": "Linux Networking Runbook (RB-NET-7499, alert ALT_NET_2331). Owned by Core Infrastructure Team; standard diagnostics: sysctl / ss / tcpdump. Automate short-lived 24-hour X.509 leaf certificates via SPIFFE/SPIRE so service-to-service mTLS never breaks on expiry. Escalation metadata: verify dashboards before applying configuration updates, record the runbook reference RB-NET-7499 and alert identifier ALT_NET_2331 in the incident timeline, validate staging rollout metrics for fifteen minutes, and notify the Core Infrastructure Team on-call rotation if error rates persist."
+  },
+  {
+    "id": "dist_22",
+    "title": "BGP Anycast Edge Routing",
+    "text": "Linux Networking Runbook (RB-NET-7518, alert ALT_NET_2342). Owned by Core Infrastructure Team; standard diagnostics: sysctl / ss / tcpdump. Announce the same IPv4 prefix from multiple global PoPs so users automatically route to the nearest healthy edge node. Escalation metadata: verify dashboards before applying configuration updates, record the runbook reference RB-NET-7518 and alert identifier ALT_NET_2342 in the incident timeline, validate staging rollout metrics for fifteen minutes, and notify the Core Infrastructure Team on-call rotation if error rates persist."
+  },
+  {
+    "id": "dist_23",
+    "title": "Linux Conntrack Table Overflow",
+    "text": "Linux Networking Runbook (RB-NET-7537, alert ALT_NET_2353). Owned by Core Infrastructure Team; standard diagnostics: sysctl / ss / tcpdump. High-churn NAT gateways drop packets with nf_conntrack: table full; monitor nf_conntrack_count against nf_conntrack_max. Escalation metadata: verify dashboards before applying configuration updates, record the runbook reference RB-NET-7537 and alert identifier ALT_NET_2353 in the incident timeline, validate staging rollout metrics for fifteen minutes, and notify the Core Infrastructure Team on-call rotation if error rates persist."
+  },
+  {
+    "id": "dist_24",
+    "title": "HTTP Keep-Alive Pool Sizing",
+    "text": "Linux Networking Runbook (RB-NET-7556, alert ALT_NET_2364). Owned by Core Infrastructure Team; standard diagnostics: sysctl / ss / tcpdump. Match outbound HTTP client maxIdleConnsPerHost to expected downstream concurrency to avoid constant TLS re-handshakes. Escalation metadata: verify dashboards before applying configuration updates, record the runbook reference RB-NET-7556 and alert identifier ALT_NET_2364 in the incident timeline, validate staging rollout metrics for fifteen minutes, and notify the Core Infrastructure Team on-call rotation if error rates persist."
+  },
+  {
+    "id": "dist_25",
+    "title": "Redis HyperLogLog Unique Counting",
+    "text": "Redis Caching Runbook (RB-RED-7575, alert ALT_RED_2375). Owned by Storage & Cache Team; standard diagnostics: redis-cli / INFO / redis.conf. Estimate cardinalities across millions of unique visitors using PFADD and PFCOUNT in a fixed 12 KB memory footprint. Escalation metadata: verify dashboards before applying configuration updates, record the runbook reference RB-RED-7575 and alert identifier ALT_RED_2375 in the incident timeline, validate staging rollout metrics for fifteen minutes, and notify the Storage & Cache Team on-call rotation if error rates persist."
+  },
+  {
+    "id": "dist_26",
+    "title": "Redis Lua Script Atomicity",
+    "text": "Redis Caching Runbook (RB-RED-7594, alert ALT_RED_2386). Owned by Storage & Cache Team; standard diagnostics: redis-cli / INFO / redis.conf. Execute multi-key check-and-set workflows inside EVALSHA Lua scripts so no concurrent client interleaves between read and write. Escalation metadata: verify dashboards before applying configuration updates, record the runbook reference RB-RED-7594 and alert identifier ALT_RED_2386 in the incident timeline, validate staging rollout metrics for fifteen minutes, and notify the Storage & Cache Team on-call rotation if error rates persist."
+  },
+  {
+    "id": "dist_27",
+    "title": "Redis Streams Consumer Groups",
+    "text": "Redis Caching Runbook (RB-RED-7613, alert ALT_RED_2397). Owned by Storage & Cache Team; standard diagnostics: redis-cli / INFO / redis.conf. Use XREADGROUP and XACK on Redis Streams for lightweight persistent work queues with pending-entry recovery. Escalation metadata: verify dashboards before applying configuration updates, record the runbook reference RB-RED-7613 and alert identifier ALT_RED_2397 in the incident timeline, validate staging rollout metrics for fifteen minutes, and notify the Storage & Cache Team on-call rotation if error rates persist."
+  },
+  {
+    "id": "dist_28",
+    "title": "Redis Big Key Latency Spikes",
+    "text": "Redis Caching Runbook (RB-RED-7632, alert ALT_RED_2408). Owned by Storage & Cache Team; standard diagnostics: redis-cli / INFO / redis.conf. Deleting a 5-million-element hash with DEL freezes the main thread; use UNLINK for asynchronous background deallocation. Escalation metadata: verify dashboards before applying configuration updates, record the runbook reference RB-RED-7632 and alert identifier ALT_RED_2408 in the incident timeline, validate staging rollout metrics for fifteen minutes, and notify the Storage & Cache Team on-call rotation if error rates persist."
+  },
+  {
+    "id": "dist_29",
+    "title": "Redis Sentinel Failover Quorum",
+    "text": "Redis Caching Runbook (RB-RED-7651, alert ALT_RED_2419). Owned by Storage & Cache Team; standard diagnostics: redis-cli / INFO / redis.conf. Deploy at least three Sentinel nodes across distinct failure domains so leader election survives single-zone partitions. Escalation metadata: verify dashboards before applying configuration updates, record the runbook reference RB-RED-7651 and alert identifier ALT_RED_2419 in the incident timeline, validate staging rollout metrics for fifteen minutes, and notify the Storage & Cache Team on-call rotation if error rates persist."
+  },
+  {
+    "id": "dist_30",
+    "title": "Redis TLS Termination Overhead",
+    "text": "Redis Caching Runbook (RB-RED-7670, alert ALT_RED_2430). Owned by Storage & Cache Team; standard diagnostics: redis-cli / INFO / redis.conf. Native Redis TLS adds CPU overhead on the single main thread; enable io-threads for socket read/write offloading. Escalation metadata: verify dashboards before applying configuration updates, record the runbook reference RB-RED-7670 and alert identifier ALT_RED_2430 in the incident timeline, validate staging rollout metrics for fifteen minutes, and notify the Storage & Cache Team on-call rotation if error rates persist."
+  },
+  {
+    "id": "dist_31",
+    "title": "GraphQL N+1 DataLoader Batching",
+    "text": "Backend API Gateway Runbook (RB-API-7689, alert ALT_API_2441). Owned by Platform API Team; standard diagnostics: HTTP / Envoy / gRPC. Wrap nested GraphQL field resolvers in a per-request DataLoader that coalesces duplicate ID lookups into one batched query. Escalation metadata: verify dashboards before applying configuration updates, record the runbook reference RB-API-7689 and alert identifier ALT_API_2441 in the incident timeline, validate staging rollout metrics for fifteen minutes, and notify the Platform API Team on-call rotation if error rates persist."
+  },
+  {
+    "id": "dist_32",
+    "title": "API Versioning via Media Types vs Path",
+    "text": "Backend API Gateway Runbook (RB-API-7708, alert ALT_API_2452). Owned by Platform API Team; standard diagnostics: HTTP / Envoy / gRPC. Prefix breaking external API versions in the URL path (/v2/orders) and maintain strict backward compatibility for additive JSON fields. Escalation metadata: verify dashboards before applying configuration updates, record the runbook reference RB-API-7708 and alert identifier ALT_API_2452 in the incident timeline, validate staging rollout metrics for fifteen minutes, and notify the Platform API Team on-call rotation if error rates persist."
+  },
+  {
+    "id": "dist_33",
+    "title": "Webhook HMAC Signature Verification",
+    "text": "Backend API Gateway Runbook (RB-API-7727, alert ALT_API_2463). Owned by Platform API Team; standard diagnostics: HTTP / Envoy / gRPC. Sign outbound webhook payloads with HMAC-SHA256 plus a replay timestamp window and compare signatures in constant time. Escalation metadata: verify dashboards before applying configuration updates, record the runbook reference RB-API-7727 and alert identifier ALT_API_2463 in the incident timeline, validate staging rollout metrics for fifteen minutes, and notify the Platform API Team on-call rotation if error rates persist."
+  },
+  {
+    "id": "dist_34",
+    "title": "CORS Preflight Cache Max-Age",
+    "text": "Backend API Gateway Runbook (RB-API-7746, alert ALT_API_2474). Owned by Platform API Team; standard diagnostics: HTTP / Envoy / gRPC. Return Access-Control-Max-Age: 86400 on OPTIONS preflight responses so browsers skip redundant round trips before POST calls. Escalation metadata: verify dashboards before applying configuration updates, record the runbook reference RB-API-7746 and alert identifier ALT_API_2474 in the incident timeline, validate staging rollout metrics for fifteen minutes, and notify the Platform API Team on-call rotation if error rates persist."
+  },
+  {
+    "id": "dist_35",
+    "title": "HTTP ETag Conditional GET 304",
+    "text": "Backend API Gateway Runbook (RB-API-7765, alert ALT_API_2485). Owned by Platform API Team; standard diagnostics: HTTP / Envoy / gRPC. Compute strong ETags on read-heavy resources and return 304 Not Modified when If-None-Match matches, saving egress bandwidth. Escalation metadata: verify dashboards before applying configuration updates, record the runbook reference RB-API-7765 and alert identifier ALT_API_2485 in the incident timeline, validate staging rollout metrics for fifteen minutes, and notify the Platform API Team on-call rotation if error rates persist."
+  },
+  {
+    "id": "dist_36",
+    "title": "Graceful Degradation & Shedding Load",
+    "text": "Backend API Gateway Runbook (RB-API-7784, alert ALT_API_2496). Owned by Platform API Team; standard diagnostics: HTTP / Envoy / gRPC. Reject low-priority background traffic with HTTP 503 early when queue latency crosses 50 ms to keep checkout endpoints fast. Escalation metadata: verify dashboards before applying configuration updates, record the runbook reference RB-API-7784 and alert identifier ALT_API_2496 in the incident timeline, validate staging rollout metrics for fifteen minutes, and notify the Platform API Team on-call rotation if error rates persist."
+  },
+  {
+    "id": "dist_37",
+    "title": "Streaming Chunked Transfer Encoding",
+    "text": "Backend API Gateway Runbook (RB-API-7803, alert ALT_API_2507). Owned by Platform API Team; standard diagnostics: HTTP / Envoy / gRPC. Flush Server-Sent Events (SSE) incrementally with X-Accel-Buffering: no so reverse proxies do not buffer AI token streams. Escalation metadata: verify dashboards before applying configuration updates, record the runbook reference RB-API-7803 and alert identifier ALT_API_2507 in the incident timeline, validate staging rollout metrics for fifteen minutes, and notify the Platform API Team on-call rotation if error rates persist."
+  },
+  {
+    "id": "dist_38",
+    "title": "API Request Payload Size Limits",
+    "text": "Backend API Gateway Runbook (RB-API-7822, alert ALT_API_2518). Owned by Platform API Team; standard diagnostics: HTTP / Envoy / gRPC. Cap max HTTP request body bytes at the ingress gateway to prevent memory exhaustion from malformed multi-gigabyte JSON uploads. Escalation metadata: verify dashboards before applying configuration updates, record the runbook reference RB-API-7822 and alert identifier ALT_API_2518 in the incident timeline, validate staging rollout metrics for fifteen minutes, and notify the Platform API Team on-call rotation if error rates persist."
+  },
+  {
+    "id": "dist_39",
+    "title": "Kafka Log Compaction for State Topics",
+    "text": "Kafka Streaming Runbook (RB-KAF-7841, alert ALT_KAF_2529). Owned by Event Platform Team; standard diagnostics: kafka-consumer-groups / topics. Enable cleanup.policy=compact on entity-state topics so Kafka retains the latest value per key while discarding older overwrites. Escalation metadata: verify dashboards before applying configuration updates, record the runbook reference RB-KAF-7841 and alert identifier ALT_KAF_2529 in the incident timeline, validate staging rollout metrics for fifteen minutes, and notify the Event Platform Team on-call rotation if error rates persist."
+  },
+  {
+    "id": "dist_40",
+    "title": "Kafka Producer Batching linger.ms",
+    "text": "Kafka Streaming Runbook (RB-KAF-7860, alert ALT_KAF_2540). Owned by Event Platform Team; standard diagnostics: kafka-consumer-groups / topics. Set linger.ms=10 and compression.type=lz4 on high-volume producers to pack messages into fewer larger broker network requests. Escalation metadata: verify dashboards before applying configuration updates, record the runbook reference RB-KAF-7860 and alert identifier ALT_KAF_2540 in the incident timeline, validate staging rollout metrics for fifteen minutes, and notify the Event Platform Team on-call rotation if error rates persist."
+  },
+  {
+    "id": "dist_41",
+    "title": "Kafka min.insync.replicas Durability",
+    "text": "Kafka Streaming Runbook (RB-KAF-7879, alert ALT_KAF_2551). Owned by Event Platform Team; standard diagnostics: kafka-consumer-groups / topics. Combine acks=all with min.insync.replicas=2 on replication-factor-3 topics so acknowledged writes survive a sudden broker loss. Escalation metadata: verify dashboards before applying configuration updates, record the runbook reference RB-KAF-7879 and alert identifier ALT_KAF_2551 in the incident timeline, validate staging rollout metrics for fifteen minutes, and notify the Event Platform Team on-call rotation if error rates persist."
+  },
+  {
+    "id": "dist_42",
+    "title": "Kafka Schema Registry Compatibility",
+    "text": "Kafka Streaming Runbook (RB-KAF-7898, alert ALT_KAF_2562). Owned by Event Platform Team; standard diagnostics: kafka-consumer-groups / topics. Enforce BACKWARD schema compatibility in Avro/Protobuf registries so new consumers can always deserialize historical events. Escalation metadata: verify dashboards before applying configuration updates, record the runbook reference RB-KAF-7898 and alert identifier ALT_KAF_2562 in the incident timeline, validate staging rollout metrics for fifteen minutes, and notify the Event Platform Team on-call rotation if error rates persist."
+  },
+  {
+    "id": "dist_43",
+    "title": "Kafka Zero-Copy Broker Transfers",
+    "text": "Kafka Streaming Runbook (RB-KAF-7917, alert ALT_KAF_2573). Owned by Event Platform Team; standard diagnostics: kafka-consumer-groups / topics. Kafka brokers transfer segment files directly from disk page cache to consumer sockets without deserializing payloads in JVM heap. Escalation metadata: verify dashboards before applying configuration updates, record the runbook reference RB-KAF-7917 and alert identifier ALT_KAF_2573 in the incident timeline, validate staging rollout metrics for fifteen minutes, and notify the Event Platform Team on-call rotation if error rates persist."
+  },
+  {
+    "id": "dist_44",
+    "title": "Structured JSON Logging & Sampling",
+    "text": "Observability & Telemetry Runbook (RB-OBS-7936, alert ALT_OBS_2584). Owned by Site Reliability Team; standard diagnostics: Prometheus / OpenTelemetry. Emit machine-parseable JSON logs with correlation IDs and tail-sample verbose debug traces to control log-ingestion spend. Escalation metadata: verify dashboards before applying configuration updates, record the runbook reference RB-OBS-7936 and alert identifier ALT_OBS_2584 in the incident timeline, validate staging rollout metrics for fifteen minutes, and notify the Site Reliability Team on-call rotation if error rates persist."
+  },
+  {
+    "id": "dist_45",
+    "title": "Golden Signals Four-Metric Dashboard",
+    "text": "Observability & Telemetry Runbook (RB-OBS-7955, alert ALT_OBS_2595). Owned by Site Reliability Team; standard diagnostics: Prometheus / OpenTelemetry. Track Latency, Traffic, Errors, and Saturation per service before adding secondary infrastructure charts. Escalation metadata: verify dashboards before applying configuration updates, record the runbook reference RB-OBS-7955 and alert identifier ALT_OBS_2595 in the incident timeline, validate staging rollout metrics for fifteen minutes, and notify the Site Reliability Team on-call rotation if error rates persist."
+  },
+  {
+    "id": "dist_46",
+    "title": "Prometheus Counter Reset & rate()",
+    "text": "Observability & Telemetry Runbook (RB-OBS-7974, alert ALT_OBS_2606). Owned by Site Reliability Team; standard diagnostics: Prometheus / OpenTelemetry. Always wrap monotonically increasing Prometheus counters in rate() or increase() so pod restarts do not create negative spikes. Escalation metadata: verify dashboards before applying configuration updates, record the runbook reference RB-OBS-7974 and alert identifier ALT_OBS_2606 in the incident timeline, validate staging rollout metrics for fifteen minutes, and notify the Site Reliability Team on-call rotation if error rates persist."
+  },
+  {
+    "id": "dist_47",
+    "title": "Synthetic Canary Probes from Edge",
+    "text": "Observability & Telemetry Runbook (RB-OBS-7993, alert ALT_OBS_2617). Owned by Site Reliability Team; standard diagnostics: Prometheus / OpenTelemetry. Run external multi-region synthetic checks every 60 seconds to detect DNS or TLS outages that internal metrics miss. Escalation metadata: verify dashboards before applying configuration updates, record the runbook reference RB-OBS-7993 and alert identifier ALT_OBS_2617 in the incident timeline, validate staging rollout metrics for fifteen minutes, and notify the Site Reliability Team on-call rotation if error rates persist."
+  },
+  {
+    "id": "dist_48",
+    "title": "Log Retention Tiering Hot vs Cold",
+    "text": "Observability & Telemetry Runbook (RB-OBS-8012, alert ALT_OBS_2628). Owned by Site Reliability Team; standard diagnostics: Prometheus / OpenTelemetry. Keep 7 days of indexed logs on NVMe for instant incident search and archive 1-year compliance logs to compressed object storage. Escalation metadata: verify dashboards before applying configuration updates, record the runbook reference RB-OBS-8012 and alert identifier ALT_OBS_2628 in the incident timeline, validate staging rollout metrics for fifteen minutes, and notify the Site Reliability Team on-call rotation if error rates persist."
+  },
+  {
+    "id": "dist_49",
+    "title": "Linux HugePages & TLB Miss Reduction",
+    "text": "Linux Systems Performance Runbook (RB-SYS-8031, alert ALT_SYS_2639). Owned by Kernel & Runtime Team; standard diagnostics: perf / strace / memory. Enable 2 MB Transparent or Explicit HugePages for multi-gigabyte databases to slash page-table walks and CPU TLB misses. Escalation metadata: verify dashboards before applying configuration updates, record the runbook reference RB-SYS-8031 and alert identifier ALT_SYS_2639 in the incident timeline, validate staging rollout metrics for fifteen minutes, and notify the Kernel & Runtime Team on-call rotation if error rates persist."
+  },
+  {
+    "id": "dist_50",
+    "title": "Memory Leak Triage with RSS vs Heap",
+    "text": "Linux Systems Performance Runbook (RB-SYS-8050, alert ALT_SYS_2650). Owned by Kernel & Runtime Team; standard diagnostics: perf / strace / memory. Compare process RSS against language heap metrics to distinguish native C extension leaks from garbage-collected object retention. Escalation metadata: verify dashboards before applying configuration updates, record the runbook reference RB-SYS-8050 and alert identifier ALT_SYS_2650 in the incident timeline, validate staging rollout metrics for fifteen minutes, and notify the Kernel & Runtime Team on-call rotation if error rates persist."
+  },
+  {
+    "id": "dist_51",
+    "title": "Linux io_uring Async Disk I/O",
+    "text": "Linux Systems Performance Runbook (RB-SYS-8069, alert ALT_SYS_2661). Owned by Kernel & Runtime Team; standard diagnostics: perf / strace / memory. Submit batches of non-blocking storage reads and writes via shared ring buffers in io_uring to avoid per-operation syscall overhead. Escalation metadata: verify dashboards before applying configuration updates, record the runbook reference RB-SYS-8069 and alert identifier ALT_SYS_2661 in the incident timeline, validate staging rollout metrics for fifteen minutes, and notify the Kernel & Runtime Team on-call rotation if error rates persist."
+  },
+  {
+    "id": "dist_52",
+    "title": "CPU Context Switch & Run Queue Latency",
+    "text": "Linux Systems Performance Runbook (RB-SYS-8088, alert ALT_SYS_2672). Owned by Kernel & Runtime Team; standard diagnostics: perf / strace / memory. Inspect vmstat cs and /proc/schedstat when oversubscribed containers spend more cycles switching threads than running work. Escalation metadata: verify dashboards before applying configuration updates, record the runbook reference RB-SYS-8088 and alert identifier ALT_SYS_2672 in the incident timeline, validate staging rollout metrics for fifteen minutes, and notify the Kernel & Runtime Team on-call rotation if error rates persist."
+  },
+  {
+    "id": "dist_53",
+    "title": "Ring Buffer Lock-Free SPSC Queues",
+    "text": "Linux Systems Performance Runbook (RB-SYS-8107, alert ALT_SYS_2683). Owned by Kernel & Runtime Team; standard diagnostics: perf / strace / memory. Single-producer single-consumer ring buffers using acquire/release atomic indices pass millions of messages per second without mutexes. Escalation metadata: verify dashboards before applying configuration updates, record the runbook reference RB-SYS-8107 and alert identifier ALT_SYS_2683 in the incident timeline, validate staging rollout metrics for fifteen minutes, and notify the Kernel & Runtime Team on-call rotation if error rates persist."
+  },
+  {
+    "id": "dist_54",
+    "title": "Copy-on-Write Fork Memory Spikes",
+    "text": "Linux Systems Performance Runbook (RB-SYS-8126, alert ALT_SYS_2694). Owned by Kernel & Runtime Team; standard diagnostics: perf / strace / memory. Forking a write-heavy in-memory process duplicates dirty 4 KB pages on every mutation, briefly doubling host RAM consumption. Escalation metadata: verify dashboards before applying configuration updates, record the runbook reference RB-SYS-8126 and alert identifier ALT_SYS_2694 in the incident timeline, validate staging rollout metrics for fifteen minutes, and notify the Kernel & Runtime Team on-call rotation if error rates persist."
+  },
+  {
+    "id": "dist_55",
+    "title": "Cross-Encoder Reranking Top-20 Candidates",
+    "text": "AI Retrieval & Inference Runbook (RB-AI-8145, alert ALT_AI_2705). Owned by Applied ML Platform Team; standard diagnostics: PyTorch / Embeddings / LLM. After fast hybrid retrieval returns 20 candidates, a cross-encoder scores query-document pairs jointly for top-5 precision gains. Escalation metadata: verify dashboards before applying configuration updates, record the runbook reference RB-AI-8145 and alert identifier ALT_AI_2705 in the incident timeline, validate staging rollout metrics for fifteen minutes, and notify the Applied ML Platform Team on-call rotation if error rates persist."
+  },
+  {
+    "id": "dist_56",
+    "title": "Embedding Matryoshka Dimension Truncation",
+    "text": "AI Retrieval & Inference Runbook (RB-AI-8164, alert ALT_AI_2716). Owned by Applied ML Platform Team; standard diagnostics: PyTorch / Embeddings / LLM. Models trained with Matryoshka Representation Learning allow slicing 1536-dim vectors down to 256 dims with minimal recall loss. Escalation metadata: verify dashboards before applying configuration updates, record the runbook reference RB-AI-8164 and alert identifier ALT_AI_2716 in the incident timeline, validate staging rollout metrics for fifteen minutes, and notify the Applied ML Platform Team on-call rotation if error rates persist."
+  },
+  {
+    "id": "dist_57",
+    "title": "Prompt Caching Prefix KV Reuse",
+    "text": "AI Retrieval & Inference Runbook (RB-AI-8183, alert ALT_AI_2727). Owned by Applied ML Platform Team; standard diagnostics: PyTorch / Embeddings / LLM. Keep static system prompts and tool schemas byte-identical at the start of LLM requests so inference engines reuse cached KV prefixes. Escalation metadata: verify dashboards before applying configuration updates, record the runbook reference RB-AI-8183 and alert identifier ALT_AI_2727 in the incident timeline, validate staging rollout metrics for fifteen minutes, and notify the Applied ML Platform Team on-call rotation if error rates persist."
+  },
+  {
+    "id": "dist_58",
+    "title": "Vector Quantization Scalar int8 & Binary",
+    "text": "AI Retrieval & Inference Runbook (RB-AI-8202, alert ALT_AI_2738). Owned by Applied ML Platform Team; standard diagnostics: PyTorch / Embeddings / LLM. Compressing float32 embeddings into int8 slashes vector RAM by 4x while retaining over 97% retrieval recall after rescoring. Escalation metadata: verify dashboards before applying configuration updates, record the runbook reference RB-AI-8202 and alert identifier ALT_AI_2738 in the incident timeline, validate staging rollout metrics for fifteen minutes, and notify the Applied ML Platform Team on-call rotation if error rates persist."
+  },
+  {
+    "id": "dist_59",
+    "title": "Semantic Caching for Repeated Queries",
+    "text": "AI Retrieval & Inference Runbook (RB-AI-8221, alert ALT_AI_2749). Owned by Applied ML Platform Team; standard diagnostics: PyTorch / Embeddings / LLM. Cache LLM answers keyed by normalized query embeddings above 0.96 cosine similarity to serve frequent FAQ prompts in 5 ms. Escalation metadata: verify dashboards before applying configuration updates, record the runbook reference RB-AI-8221 and alert identifier ALT_AI_2749 in the incident timeline, validate staging rollout metrics for fifteen minutes, and notify the Applied ML Platform Team on-call rotation if error rates persist."
+  },
+  {
+    "id": "dist_60",
+    "title": "RAG Faithfulness & Context Recall Evals",
+    "text": "AI Retrieval & Inference Runbook (RB-AI-8240, alert ALT_AI_2760). Owned by Applied ML Platform Team; standard diagnostics: PyTorch / Embeddings / LLM. Evaluate retrieval Recall@K independently from LLM generation faithfulness so you know whether hallucinations stem from search or prompting. Escalation metadata: verify dashboards before applying configuration updates, record the runbook reference RB-AI-8240 and alert identifier ALT_AI_2760 in the incident timeline, validate staging rollout metrics for fifteen minutes, and notify the Applied ML Platform Team on-call rotation if error rates persist."
+  }
+]
